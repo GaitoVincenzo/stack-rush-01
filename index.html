@@ -365,7 +365,6 @@
     </main>
   </div>
 
-  <!-- Schermata iniziale -->
   <section class="overlay" id="startOverlay">
     <div class="card">
       <h1 style="margin:0;font-size:32px;letter-spacing:0.04em;">STACK RUSH</h1>
@@ -386,7 +385,6 @@
     </div>
   </section>
 
-  <!-- Game Over -->
   <section class="overlay modal-hidden" id="gameOverOverlay">
     <div class="card">
       <h2 style="margin:0;font-size:28px;">GAME OVER</h2>
@@ -410,7 +408,6 @@
     </div>
   </section>
 
-  <!-- Negozio Skin -->
   <section class="overlay modal-hidden" id="skinsOverlay">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -422,7 +419,6 @@
     </div>
   </section>
 
-  <!-- Condividi -->
   <section class="overlay modal-hidden" id="shareOverlay">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -442,7 +438,6 @@
     </div>
   </section>
 
-  <!-- Spot Ricompensato Simulato -->
   <section class="overlay modal-hidden" id="adOverlay">
     <div class="card" style="text-align:center;">
       <h2 style="margin:0;">📺 SPOT RICOMPENSATO (SIMULAZIONE)</h2>
@@ -795,7 +790,6 @@
         showToast("Spot annullato");
       });
 
-      // Controlli di gioco (mouse, touch, pulsante dedicato e Spazio)
       function startHold() {
         if (!game.running || activeOverlay) return;
         game.holding = true;
@@ -827,7 +821,6 @@
         if (e.code === "Space") game.holding = false;
       });
 
-      // Chiusura modali cliccando sullo sfondo
       ["skins", "share"].forEach(key => {
         overlays[key].addEventListener("click", e => {
           if (e.target === overlays[key]) {
@@ -836,7 +829,6 @@
         });
       });
 
-      // Pulsanti UI
       document.getElementById("btnPlay").addEventListener("click", resetGame);
       document.getElementById("btnRestart").addEventListener("click", resetGame);
 
