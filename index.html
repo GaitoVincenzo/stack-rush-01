@@ -1,3 +1,5 @@
+window.addEventListener("error", (e) => alert("JS ERR: " + e.message));
+document.addEventListener("pointerdown", (e) => console.log("TAP:", e.target.id, e.target.className), { passive: true });
 <!DOCTYPE html>
 <html lang="it">
 <head>
