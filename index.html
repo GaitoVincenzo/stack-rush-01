@@ -470,4 +470,99 @@
           notify('Skin gratuita sbloccata: ' + pick.name + '!');
         });
       });
-      document.getElementById('adCo
+      document.getElementById('adCoinsBtn').addEventListener('click', function () {
+        playSimAd('Attivazione x2 monete per 45s + 120 monete...', function () {
+          save.coins += 120;
+          coinBoostLeft = 45;
+          writeSave();
+          renderSkins();
+          notify('+120 Monete e x2 attivo!');
+        });
+      });
+      document.getElementById('reviveBtn').addEventListener('click', function () {
+        if (reviveUsed) return;
+        playSimAd('Revival 1x con Scudo protettivo...', function () {
+          reviveUsed = true;
+          shieldReady = true;
+          var top = stack[stack.length - 1] || { x: viewW * 0.25, w: viewW * 0.5, level: 0 };
+          top.w = Math.max(top.w, 120);
+          top.x = Math.min(Math.max(0, top.x), viewW - top.w);
+          overModal.classList.add('hidden');
+          spawnActive();
+          phase = 'playing';
+          notify('Revival + Scudo attivo!');
+        });
+      });
+      document.getElementById('shareMenuBtn').addEventListener('click', shareResult);
+      document.getElementById('shareOverBtn').addEventListener('click', shareResult);
+
+      var prevTime = performance.now();
+      function loop(now) {
+        try {
+          var dt = Math.min(0.05, (now - prevTime) / 1000);
+          prevTime = now;
+          clock += dt;
+
+          if (coinBoostLeft > 0) coinBoostLeft = Math.max(0, coinBoostLeft - dt);
+          if (furyActive) {
+            furyLeft -= dt;
+            if (furyLeft <= 0) { furyActive = false; furyLeft = 0; }
+            refreshHud();
+          }
+
+          if (phase === 'playing' && activeBlock) {
+            activeBlock.x += activeBlock.dir * activeBlock.speed * dt;
+            var maxX = viewW - activeBlock.w * 0.35;
+            var minX = -activeBlock.w * 0.65;
+            if (activeBlock.x >= maxX) { activeBlock.x = maxX; activeBlock.dir = -1; }
+            if (activeBlock.x <= minX) { activeBlock.x = minX; activeBlock.dir = 1; }
+          }
+
+          camY += (targetCamY - camY) * Math.min(1, dt * 8);
+
+          for (var i = debris.length - 1; i >= 0; i--) {
+            debris[i].vy += 980 * dt;
+            debris[i].y += debris[i].vy * dt;
+            if (debris[i].y > camY + viewH + 140) debris.splice(i, 1);
+          }
+
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, viewW, viewH);
+
+          var baseY = viewH - 104;
+          for (var j = 0; j < stack.length; j++) {
+            var b = stack[j];
+            var sy = baseY - (b.level * LAYER_H - camY);
+            if (sy < -60 || sy > viewH + 60) continue;
+            ctx.fillStyle = skinColor(b.level, clock);
+            ctx.fillRect(b.x, sy, b.w, LAYER_H - 2);
+          }
+
+          if (activeBlock && phase === 'playing') {
+            var asy = baseY - (activeBlock.level * LAYER_H - camY);
+            ctx.fillStyle = skinColor(activeBlock.level, clock);
+            ctx.fillRect(activeBlock.x, asy, activeBlock.w, LAYER_H - 2);
+            if (shieldReady) {
+              ctx.strokeStyle = '#22d3ee';
+              ctx.lineWidth = 3;
+              ctx.strokeRect(activeBlock.x - 2, asy - 2, activeBlock.w + 4, LAYER_H + 2);
+            }
+          }
+
+          for (var k = 0; k < debris.length; k++) {
+            var d = debris[k];
+            var dsy = baseY - (d.y - camY);
+            ctx.fillStyle = d.color;
+            ctx.fillRect(d.x, dsy, d.w, LAYER_H - 2);
+          }
+        } catch (err) {}
+        requestAnimationFrame(loop);
+      }
+
+      initRun();
+      renderSkins();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
