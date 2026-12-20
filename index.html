@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #070b14;
-      --panel: rgba(15, 23, 42, 0.86);
+      --panel: rgba(15, 23, 42, 0.88);
       --border: rgba(148, 163, 184, 0.25);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -37,10 +37,7 @@
     .coins { font-size: 14px; color: #fbbf24; font-weight: 700; margin-top: 2px; }
     .fury-bar { width: 120px; height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin-top: 6px; }
     .fury-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f97316, var(--fury)); transition: width 0.12s linear; }
-    canvas#gameCanvas {
-      width: 100%; height: 100%; display: block;
-      touch-action: none;
-    }
+    canvas#gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
     .overlay {
       position: absolute; inset: 0; z-index: 20;
       display: flex; align-items: center; justify-content: center;
@@ -64,10 +61,7 @@
     button.warn { background: linear-gradient(135deg, #ea580c, #e11d48); border-color: transparent; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-    .skin-btn {
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-      padding: 10px 6px; font-size: 12px;
-    }
+    .skin-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; font-size: 12px; }
     .skin-btn.active { outline: 2px solid #38bdf8; }
     .swatch { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.35); }
     .toast {
@@ -158,14 +152,6 @@
         { id: 'fantasma', name: 'Fantasma', color: '#e2e8f0', cost: 220 }
       ];
 
-      const defaultState = {
-        record: 0,
-        coins: 0,
-        selectedSkin: 'mandarino',
-        unlockedSkins: ['cyan', 'mandarino'],
-        reviveUsed: false
-      };
-
       function loadState() {
         try {
           const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -177,7 +163,7 @@
             reviveUsed: false
           };
         } catch {
-          return { ...defaultState };
+          return { record: 0, coins: 0, selectedSkin: 'mandarino', unlockedSkins: ['cyan', 'mandarino'], reviveUsed: false };
         }
       }
 
@@ -227,12 +213,16 @@
         toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
       }
 
+      let mode = 'menu', score = 0, combo = 0, furyCharge = 0, furyActive = false, furyTimer = 0;
+      let shieldActive = false, doubleCoinsTimer = 0, stack = [], mover = null, fallingPieces = [];
+      let cameraY = 0, targetCameraY = 0, timeSec = 0;
+      const LAYER_H = 26;
+
       function updateHud() {
         hudRecord.textContent = state.record;
         hudScore.textContent = score;
         hudCoins.textContent = state.coins;
-        const pct = furyActive ? 100 : Math.min(100, (furyCharge / 5) * 100);
-        furyFill.style.width = pct + '%';
+        furyFill.style.width = (furyActive ? 100 : Math.min(100, (furyCharge / 5) * 100)) + '%';
         hudFuryText.textContent = furyActive ? 'FURIA x2' : 'Furia';
       }
 
@@ -254,17 +244,12 @@
           btn.addEventListener('click', () => {
             if (unlocked) {
               state.selectedSkin = skin.id;
-              saveState();
-              renderSkins();
-              showToast(`Skin ${skin.name} attiva`);
+              saveState(); renderSkins(); showToast(`Skin ${skin.name} attiva`);
             } else if (state.coins >= skin.cost) {
               state.coins -= skin.cost;
               state.unlockedSkins.push(skin.id);
               state.selectedSkin = skin.id;
-              saveState();
-              updateHud();
-              renderSkins();
-              showToast(`Sbloccata ${skin.name}!`);
+              saveState(); updateHud(); renderSkins(); showToast(`Sbloccata ${skin.name}!`);
             } else {
               showToast('Monete insufficienti');
             }
@@ -273,99 +258,63 @@
         }
       }
 
-      let mode = 'menu'; // 'menu' | 'playing' | 'gameover' | 'ad'
-      let score = 0;
-      let combo = 0;
-      let furyCharge = 0;
-      let furyActive = false;
-      let furyTimer = 0;
-      let shieldActive = false;
-      let doubleCoinsTimer = 0;
-      let stack = [];
-      let mover = null;
-      let fallingPieces = [];
-      let cameraY = 0;
-      let targetCameraY = 0;
-      let timeSec = 0;
-
-      const LAYER_H = 26;
-
       function getSkinFill(index, t) {
         const skin = SKINS.find(s => s.id === state.selectedSkin) || SKINS[0];
-        if (skin.color === 'rainbow') {
-          const hue = (t * 90 + index * 22) % 360;
-          return `hsl(${hue}, 92%, 58%)`;
-        }
+        if (skin.color === 'rainbow') return `hsl(${(t * 90 + index * 22) % 360}, 92%, 58%)`;
         return skin.color;
-      }
-
-      function resetGame() {
-        score = 0;
-        combo = 0;
-        furyCharge = 0;
-        furyActive = false;
-        furyTimer = 0;
-        shieldActive = false;
-        state.reviveUsed = false;
-        cameraY = 0;
-        targetCameraY = 0;
-        fallingPieces = [];
-        const baseW = Math.min(220, viewW * 0.56);
-        stack = [{ x: (viewW - baseW) / 2, w: baseW, level: 0 }];
-        spawnMover();
-        updateHud();
       }
 
       function spawnMover() {
         const top = stack[stack.length - 1];
         const dir = top.level % 2 === 0 ? 1 : -1;
-        const speed = Math.min(460, 175 + top.level * 8) * (furyActive ? 1.2 : 1);
         mover = {
           x: dir === 1 ? -top.w * 0.5 : viewW - top.w * 0.5,
-          w: top.w,
-          dir,
-          speed,
+          w: top.w, dir,
+          speed: Math.min(460, 175 + top.level * 8) * (furyActive ? 1.2 : 1),
           level: top.level + 1
         };
+      }
+
+      function resetGame() {
+        score = 0; combo = 0; furyCharge = 0; furyActive = false; furyTimer = 0;
+        shieldActive = false; state.reviveUsed = false; cameraY = 0; targetCameraY = 0;
+        fallingPieces = [];
+        const baseW = Math.min(220, viewW * 0.56);
+        stack = [{ x: (viewW - baseW) / 2, w: baseW, level: 0 }];
+        spawnMover(); updateHud();
+      }
+
+      function endGame() {
+        mode = 'gameover';
+        saveState(); updateHud();
+        document.getElementById('goStats').textContent = `Punteggio: ${score} · Record: ${state.record} · Monete: ${state.coins}`;
+        document.getElementById('btnRevive').disabled = state.reviveUsed;
+        gameoverOverlay.classList.remove('hidden');
       }
 
       function placeBlock() {
         if (mode !== 'playing' || !mover) return;
         const top = stack[stack.length - 1];
-        const left = Math.max(top.x, mover.x);
-        const right = Math.min(top.x + top.w, mover.x + mover.w);
-        const overlap = right - left;
-
+        const overlap = Math.min(top.x + top.w, mover.x + mover.w) - Math.max(top.x, mover.x);
         if (overlap <= 4) {
           if (shieldActive) {
             shieldActive = false;
             stack.push({ x: top.x, w: top.w, level: mover.level });
             score += 1;
             showToast('Scudo attivato! Blocco salvato');
-            spawnMover();
-            updateHud();
+            spawnMover(); updateHud();
             return;
           }
           fallingPieces.push({ x: mover.x, w: mover.w, y: mover.level * LAYER_H, vy: 0, color: getSkinFill(mover.level, timeSec) });
           endGame();
           return;
         }
-
         const diff = Math.abs(mover.x - top.x);
-        let finalX = left;
+        let finalX = Math.max(top.x, mover.x);
         let finalW = overlap;
-
         if (diff <= 8) {
-          finalX = top.x;
-          finalW = top.w;
-          combo += 1;
-          furyCharge += 1;
-          if (furyCharge >= 5 && !furyActive) {
-            furyActive = true;
-            furyTimer = 6.5;
-            furyCharge = 0;
-            showToast('MODALITÀ FURIA x2!');
-          }
+          finalX = top.x; finalW = top.w; combo += 1; furyCharge += 1;
+          if (furyCharge >= 5 && !furyActive) { furyActive = true; furyTimer = 6.5; furyCharge = 0; showToast('MODALITÀ FURIA x2!'); }
         } else {
           combo = 0;
           if (mover.x < top.x) {
@@ -375,29 +324,13 @@
             fallingPieces.push({ x: cutX, w: (mover.x + mover.w) - cutX, y: mover.level * LAYER_H, vy: 0, color: getSkinFill(mover.level, timeSec) });
           }
         }
-
         stack.push({ x: finalX, w: finalW, level: mover.level });
-        const mult = furyActive ? 2 : 1;
-        score += mult;
-        const coinGain = (doubleCoinsTimer > 0 ? 2 : 1) * (combo >= 3 ? 2 : 1);
-        state.coins += coinGain;
+        score += furyActive ? 2 : 1;
+        state.coins += (doubleCoinsTimer > 0 ? 2 : 1) * (combo >= 3 ? 2 : 1);
         if (score > state.record) state.record = score;
         saveState();
-
-        if (stack.length > 9) {
-          targetCameraY = (stack.length - 9) * LAYER_H;
-        }
-        spawnMover();
-        updateHud();
-      }
-
-      function endGame() {
-        mode = 'gameover';
-        saveState();
-        updateHud();
-        document.getElementById('goStats').textContent = `Punteggio: ${score} · Record: ${state.record} · Monete: ${state.coins}`;
-        document.getElementById('btnRevive').disabled = state.reviveUsed;
-        gameoverOverlay.classList.remove('hidden');
+        if (stack.length > 9) targetCameraY = (stack.length - 9) * LAYER_H;
+        spawnMover(); updateHud();
       }
 
       function runRewardedAd(labelText, onReward) {
@@ -408,7 +341,6 @@
         adCountdown.textContent = String(sec);
         adLabel.textContent = labelText;
         adOverlay.classList.remove('hidden');
-
         const iv = setInterval(() => {
           sec -= 1;
           adCountdown.textContent = String(Math.max(0, sec));
@@ -424,72 +356,31 @@
 
       function shareScore() {
         const text = `STACK RUSH — Record: ${state.record} · Ultimo punteggio: ${score}!`;
-        if (navigator.share) {
-          navigator.share({ title: 'STACK RUSH', text }).catch(() => {});
-        } else if (navigator.clipboard) {
-          navigator.clipboard.writeText(text).then(() => showToast('Risultato copiato!')).catch(() => showToast(text));
-        } else {
-          showToast(text);
-        }
+        if (navigator.share) navigator.share({ title: 'STACK RUSH', text }).catch(() => {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast('Risultato copiato!')).catch(() => showToast(text));
+        else showToast(text);
       }
 
-      canvas.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (mode === 'playing') placeBlock();
-      });
-
-      window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' || e.code === 'ArrowDown') {
-          e.preventDefault();
-          if (mode === 'playing') placeBlock();
-        }
-      });
-
-      document.getElementById('btnPlay').addEventListener('click', () => {
-        menuOverlay.classList.add('hidden');
-        gameoverOverlay.classList.add('hidden');
-        resetGame();
-        mode = 'playing';
-      });
-
-      document.getElementById('btnRetry').addEventListener('click', () => {
-        gameoverOverlay.classList.add('hidden');
-        resetGame();
-        mode = 'playing';
-      });
-
-      document.getElementById('btnMenu').addEventListener('click', () => {
-        gameoverOverlay.classList.add('hidden');
-        menuOverlay.classList.remove('hidden');
-        renderSkins();
-        mode = 'menu';
-      });
-
+      canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'playing') placeBlock(); });
+      window.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowDown') { e.preventDefault(); if (mode === 'playing') placeBlock(); } });
+      document.getElementById('btnPlay').addEventListener('click', () => { menuOverlay.classList.add('hidden'); gameoverOverlay.classList.add('hidden'); resetGame(); mode = 'playing'; });
+      document.getElementById('btnRetry').addEventListener('click', () => { gameoverOverlay.classList.add('hidden'); resetGame(); mode = 'playing'; });
+      document.getElementById('btnMenu').addEventListener('click', () => { gameoverOverlay.classList.add('hidden'); menuOverlay.classList.remove('hidden'); renderSkins(); mode = 'menu'; });
       document.getElementById('btnAdCoins').addEventListener('click', () => {
         runRewardedAd('Monete x2 per 30s + 150 monete bonus...', () => {
-          state.coins += 150;
-          doubleCoinsTimer = 30;
-          saveState();
-          renderSkins();
-          showToast('+150 Monete e x2 attivo!');
+          state.coins += 150; doubleCoinsTimer = 30; saveState(); renderSkins(); showToast('+150 Monete e x2 attivo!');
         });
       });
-
       document.getElementById('btnRevive').addEventListener('click', () => {
         if (state.reviveUsed) return;
         runRewardedAd('Ripristino torre con Scudo protettivo...', () => {
-          state.reviveUsed = true;
-          shieldActive = true;
+          state.reviveUsed = true; shieldActive = true;
           const top = stack[stack.length - 1] || { x: viewW * 0.25, w: viewW * 0.5, level: 0 };
           top.w = Math.max(top.w, 110);
           top.x = Math.min(Math.max(0, top.x), viewW - top.w);
-          gameoverOverlay.classList.add('hidden');
-          spawnMover();
-          mode = 'playing';
-          showToast('Revival + Scudo attivo!');
+          gameoverOverlay.classList.add('hidden'); spawnMover(); mode = 'playing'; showToast('Revival + Scudo attivo!');
         });
       });
-
       document.getElementById('btnShareMenu').addEventListener('click', shareScore);
       document.getElementById('btnShareGo').addEventListener('click', shareScore);
 
@@ -498,29 +389,54 @@
         const dt = Math.min(0.05, (now - lastTs) / 1000);
         lastTs = now;
         timeSec += dt;
-
         if (doubleCoinsTimer > 0) doubleCoinsTimer = Math.max(0, doubleCoinsTimer - dt);
         if (furyActive) {
           furyTimer -= dt;
-          if (furyTimer <= 0) {
-            furyActive = false;
-            furyTimer = 0;
-          }
+          if (furyTimer <= 0) { furyActive = false; furyTimer = 0; }
           updateHud();
         }
-
         if (mode === 'playing' && mover) {
           mover.x += mover.dir * mover.speed * dt;
-          const maxRight = viewW - mover.w * 0.35;
-          const minLeft = -mover.w * 0.65;
+          const maxRight = viewW - mover.w * 0.35, minLeft = -mover.w * 0.65;
           if (mover.x >= maxRight) { mover.x = maxRight; mover.dir = -1; }
           if (mover.x <= minLeft) { mover.x = minLeft; mover.dir = 1; }
         }
-
         cameraY += (targetCameraY - cameraY) * Math.min(1, dt * 8);
-
         for (let i = fallingPieces.length - 1; i >= 0; i--) {
           const p = fallingPieces[i];
-          p.vy += 980 * dt;
-          p.y += p.vy * dt;
-       
+          p.vy += 980 * dt; p.y += p.vy * dt;
+          if (p.y > cameraY + viewH + 120) fallingPieces.splice(i, 1);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, viewW, viewH);
+        const baseScreenY = viewH - 96;
+        for (const b of stack) {
+          const sy = baseScreenY - (b.level * LAYER_H - cameraY);
+          if (sy < -60 || sy > viewH + 60) continue;
+          ctx.fillStyle = getSkinFill(b.level, timeSec);
+          ctx.fillRect(b.x, sy, b.w, LAYER_H - 2);
+        }
+        if (mover && mode === 'playing') {
+          const sy = baseScreenY - (mover.level * LAYER_H - cameraY);
+          ctx.fillStyle = getSkinFill(mover.level, timeSec);
+          ctx.fillRect(mover.x, sy, mover.w, LAYER_H - 2);
+          if (shieldActive) {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+            ctx.strokeRect(mover.x - 2, sy - 2, mover.w + 4, LAYER_H + 2);
+          }
+        }
+        for (const p of fallingPieces) {
+          const sy = baseScreenY - (p.y - cameraY);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, sy, p.w, LAYER_H - 2);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      resetGame();
+      renderSkins();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
