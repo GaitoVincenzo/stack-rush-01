@@ -289,7 +289,7 @@
     resize();
 
     let state = {
-      mode: "menu", // menu | playing | gameover
+      mode: "menu",
       holding: false,
       score: 0,
       fury: 0,
@@ -528,11 +528,9 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      // Pila centrale
       ctx.fillStyle = "rgba(255,255,255,0.08)";
       ctx.fillRect(cx - 12, 0, 24, h);
 
-      // Anelli
       const radius = Math.min(125, w * 0.28);
       for (const layer of state.layers) {
         if (layer.cleared) continue;
@@ -557,7 +555,6 @@
         }
       }
 
-      // Particelle
       for (const p of state.particles) {
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = p.color;
@@ -567,7 +564,6 @@
       }
       ctx.globalAlpha = 1;
 
-      // Palla
       const activeSkin = SKINS.find(s => s.id === save.equipped) || SKINS[0];
       const ballScreenY = state.ballY - cameraOffset;
       ctx.fillStyle = state.fury >= 100 ? "#ffd166" : activeSkin.color;
