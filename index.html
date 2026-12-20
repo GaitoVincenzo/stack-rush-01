@@ -491,6 +491,246 @@
         } catch {}
       }
 
+      let audioCtx = null;
+      function beep(freq = 440, duration = 0.08, type = "sine", gainVal = 0.06) {
+        if (!state.sound) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.value = gainVal;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch {}
+      }
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const stageWrap = document.getElementById("stage-wrap");
+      const toastEl = document.getElementById("toast");
+
+      const overlays = {
+        start: document.getElementById("startOverlay"),
+        gameOver: document.getElementById("gameOverOverlay"),
+        skins: document.getElementById("skinsOverlay"),
+        share: document.getElementById("shareOverlay"),
+        ad: document.getElementById("adOverlay")
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove("modal-hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add("modal-hidden"), 2200);
+      }
+
+      function setOverlay(name) {
+        Object.values(overlays).forEach(el => el.classList.add("modal-hidden"));
+        if (name && overlays[name]) overlays[name].classList.remove("modal-hidden");
+      }
+
+      function getSkin() {
+        return SKINS.find(s => s.id === state.selectedSkin) || SKINS[0];
+      }
+
+      const game = {
+        running: false,
+        holding: false,
+        score: 0,
+        runCoins: 0,
+        combo: 0,
+        furia: 0,
+        isFuria: false,
+        shieldTimer: 0,
+        reviveUsed: false,
+        coinsDoubled: false,
+        ballY: 0,
+        ballVy: 0,
+        stackIndex: 0,
+        rings: [],
+        particles: [],
+        trail: [],
+        shake: 0,
+        recordBeatenAnnounced: false
+      };
+
+      function createRing(index) {
+        const segCount = 10;
+        const segments = [];
+        const dangerChance = Math.min(0.45, 0.14 + index * 0.012);
+        for (let i = 0; i < segCount; i++) {
+          const isDanger = index > 1 && Math.random() < dangerChance;
+          segments.push(isDanger ? "danger" : "safe");
+        }
+        if (segments.every(s => s === "danger")) segments[0] = "safe";
+        return { index, segments, cleared: false, rot: index * 0.35 };
+      }
+
+      function resetGame() {
+        game.running = true;
+        game.holding = false;
+        game.score = 0;
+        game.runCoins = 0;
+        game.combo = 0;
+        game.furia = 0;
+        game.isFuria = false;
+        game.shieldTimer = 0;
+        game.reviveUsed = false;
+        game.coinsDoubled = false;
+        game.ballY = 0;
+        game.ballVy = 0;
+        game.stackIndex = 0;
+        game.particles = [];
+        game.trail = [];
+        game.shake = 0;
+        game.recordBeatenAnnounced = false;
+        game.rings = Array.from({ length: 28 }, (_, i) => createRing(i));
+        setOverlay(null);
+        syncHUD();
+      }
+
+      function spawnParticles(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+          const spd = 2 + Math.random() * 5;
+          game.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 1.5,
+            life: 1,
+            color
+          });
+        }
+      }
+
+      function triggerGameOver(reason) {
+        game.running = false;
+        game.holding = false;
+        beep(170, 0.25, "sawtooth", 0.09);
+
+        document.getElementById("gameOverMsg").textContent = reason;
+        document.getElementById("goScore").textContent = game.score;
+        document.getElementById("goRecord").textContent = state.record;
+        document.getElementById("goCoins").textContent = game.runCoins;
+
+        const reviveBtn = document.getElementById("btnReviveAd");
+        const doubleBtn = document.getElementById("btnDoubleCoinsAd");
+        reviveBtn.classList.toggle("modal-hidden", game.reviveUsed);
+        doubleBtn.classList.toggle("modal-hidden", game.coinsDoubled || game.runCoins <= 0);
+
+        setOverlay("gameOvtton">🎨 SKIN (13)</button>
+              <button class="btn" id="btnOpenShareGO" type="button">📤 CONDIVIDI</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Negozio Skin -->
+      <section class="overlay modal-hidden" id="skinsOverlay">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h2 style="margin:0;">SKIN (13)</h2>
+            <button class="btn" id="btnCloseSkins" type="button">✕ Chiudi</button>
+          </div>
+          <p class="muted" style="margin:6px 0 0;">Saldo: <b>🪙 <span id="shopCoins">0</span></b> — Sblocca con monete o con spot simulato.</p>
+          <div class="skins-grid" id="skinsGrid"></div>
+        </div>
+      </section>
+
+      <!-- Condividi -->
+      <section class="overlay modal-hidden" id="shareOverlay">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h2 style="margin:0;">CONDIVIDI SFIDA</h2>
+            <button class="btn" id="btnCloseShare" type="button">✕ Chiudi</button>
+          </div>
+          <p class="muted" style="margin:6px 0 0;">Sfida i tuoi amici a battere il tuo record di <b><span id="shareRecord">0</span></b> punti.</p>
+          <textarea class="share-box" id="shareText" readonly></textarea>
+          <div class="actions">
+            <button class="btn btn-gold" id="btnNativeShare" type="button">📤 Condividi ora</button>
+            <div class="row">
+              <a class="btn" id="linkWhatsApp" target="_blank" rel="noopener noreferrer" style="text-align:center;text-decoration:none;">WhatsApp</a>
+              <a class="btn" id="linkTelegram" target="_blank" rel="noopener noreferrer" style="text-align:center;text-decoration:none;">Telegram</a>
+              <button class="btn btn-cyan" id="btnCopyShare" type="button">📋 Copia</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Spot Ricompensato Simulato -->
+      <section class="overlay modal-hidden" id="adOverlay">
+        <div class="card" style="text-align:center;">
+          <h2 style="margin:0;">📺 SPOT RICOMPENSATO (SIMULAZIONE)</h2>
+          <p class="muted" style="margin:8px 0 14px;">Anteprima dimostrativa per GitHub Pages/web. Per annunci reali monetizzati collega un SDK ufficiale (es. AdMob/AdSense).</p>
+          <div style="font-size:46px;font-weight:950;color:var(--gold);margin:12px 0;" id="adCountdown">5</div>
+          <p id="adStatus" class="muted">Attendi il completamento dello spot...</p>
+          <button class="btn" id="btnCancelAd" type="button" style="margin-top:10px;">Annulla</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="modal-hidden"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "stack_rush_save_v1";
+
+      const SKINS = [
+        { id: "plasma", name: "Plasma", price: 0, main: "#25f4ee", glow: "#25f4ee", trail: "#7ef9f5" },
+        { id: "fuoco", name: "Fuoco", price: 80, main: "#ff5500", glow: "#ff7b00", trail: "#ffb703" },
+        { id: "ghiaccio", name: "Ghiaccio", price: 90, main: "#7dd3fc", glow: "#38bdf8", trail: "#e0f2fe" },
+        { id: "oro", name: "Oro", price: 140, main: "#ffd13b", glow: "#f59e0b", trail: "#fef08a" },
+        { id: "mandarino", name: "Mandarino", price: 120, main: "#ff8c00", glow: "#ffa500", trail: "#ffd27f" },
+        { id: "cyber", name: "Cyber Verde", price: 160, main: "#2ee59d", glow: "#10b981", trail: "#a7f3d0" },
+        { id: "viola", name: "Viola Cosmico", price: 180, main: "#a855f7", glow: "#9333ea", trail: "#e9d5ff" },
+        { id: "lava", name: "Lava", price: 200, main: "#dc2626", glow: "#ef4444", trail: "#fca5a5" },
+        { id: "smeraldo", name: "Smeraldo", price: 220, main: "#059669", glow: "#34d399", trail: "#6ee7b7" },
+        { id: "napoli", name: "Azzurro Napoli", price: 250, main: "#1d9bf0", glow: "#60a5fa", trail: "#ffffff" },
+        { id: "arcobaleno", name: "Arcobaleno", price: 320, main: "#ff3b5c", glow: "#ffd13b", trail: "#25f4ee", rainbow: true },
+        { id: "galassia", name: "Galassia", price: 360, main: "#ec4899", glow: "#8b5cf6", trail: "#f9a8d4" },
+        { id: "diamante", name: "Diamante", price: 420, main: "#e0f2fe", glow: "#ffffff", trail: "#67e8f9" }
+      ];
+
+      const defaultState = {
+        record: 0,
+        coins: 150,
+        selectedSkin: "plasma",
+        unlockedSkins: ["plasma"],
+        sound: true
+      };
+
+      function loadState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (!raw) return { ...defaultState };
+          return {
+            record: Number.isFinite(raw.record) ? raw.record : 0,
+            coins: Number.isFinite(raw.coins) ? raw.coins : 150,
+            selectedSkin: SKINS.some(s => s.id === raw.selectedSkin) ? raw.selectedSkin : "plasma",
+            unlockedSkins: Array.isArray(raw.unlockedSkins) && raw.unlockedSkins.length
+              ? Array.from(new Set(["plasma", ...raw.unlockedSkins.filter(id => SKINS.some(s => s.id === id))]))
+              : ["plasma"],
+            sound: raw.sound !== false
+          };
+        } catch {
+          return { ...defaultState };
+        }
+      }
+
+      const state = loadState();
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
       // Audio procedurale Web Audio API
       let audioCtx = null;
       function beep(freq = 440, duration = 0.08, type = "sine", gainVal = 0.06) {
