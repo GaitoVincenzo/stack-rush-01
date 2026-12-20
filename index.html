@@ -25,7 +25,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at top, #121c33 0%, var(--bg) 68%);
+      background: radial-gradient(circle at top, #15223e 0%, var(--bg) 70%);
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
@@ -54,12 +54,12 @@
       pointer-events: none;
     }
     .hud-box {
-      background: rgba(17, 24, 39, 0.85);
+      background: rgba(17, 24, 39, 0.88);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 8px 14px;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 800;
       backdrop-filter: blur(8px);
     }
     .hud-actions {
@@ -73,7 +73,7 @@
       padding: 8px 12px;
       font-size: 12px;
       border-radius: 12px;
-      background: rgba(17, 24, 39, 0.92);
+      background: rgba(17, 24, 39, 0.94);
       color: var(--text);
       border: 1px solid var(--border);
     }
@@ -93,7 +93,7 @@
     }
     .card {
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 22px;
@@ -163,29 +163,32 @@
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
       margin: 14px 0;
-      max-height: 260px;
+      max-height: 300px;
       overflow-y: auto;
+      padding-right: 2px;
     }
     .skin-item {
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px;
+      padding: 11px;
       text-align: left;
       margin: 0;
       color: var(--text);
+      font-size: 13px;
     }
     .skin-item.active {
       border-color: var(--accent);
       box-shadow: 0 0 0 1px var(--accent);
     }
     .skin-swatch {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 999px;
       display: inline-block;
       vertical-align: middle;
       margin-right: 8px;
+      border: 2px solid rgba(255,255,255,0.35);
     }
     #status {
       margin-top: 12px;
@@ -200,6 +203,7 @@
     <div class="hud">
       <div class="hud-box">PUNTI: <span id="hudScore">0</span> · FURIA: <span id="hudFury">0%</span></div>
       <div class="hud-actions">
+        <button id="btnHudShare" class="chip-btn" type="button">CONDIVIDI</button>
         <button id="btnHudMenu" class="chip-btn" type="button">MENU</button>
       </div>
     </div>
@@ -210,7 +214,7 @@
       <div class="card">
         <h1 class="title">STACK RUSH</h1>
         <p class="subtitle">
-          Tieni premuto (o premi SPAZIO) per sfondare i blocchi. Evita le zone rosse, a meno che la Furia non sia al 100%.
+          Tieni premuto (o premi SPAZIO) per sfondare le piattaforme. Evita le zone rosse, a meno che la Furia non sia al 100%.
         </p>
         <div class="stats-row">
           <div class="stat"><strong id="bestScore">0</strong><span>RECORD</span></div>
@@ -218,7 +222,7 @@
           <div class="stat"><strong id="activeSkinLabel">Neon</strong><span>SKIN</span></div>
         </div>
         <button id="btnPlay" type="button">GIOCA ORA</button>
-        <button id="btnSkins" type="button">NEGOZIO SKIN</button>
+        <button id="btnSkins" type="button">NEGOZIO SKIN (13)</button>
         <button id="btnShare" type="button">CONDIVIDI</button>
         <div id="status"></div>
       </div>
@@ -239,12 +243,19 @@
       { id: "neon", name: "Neon", color: "#00f5d4", price: 0 },
       { id: "gold", name: "Oro", color: "#ffd166", price: 30 },
       { id: "crimson", name: "Rubino", color: "#ff3b5c", price: 60 },
-      { id: "violet", name: "Plasma", color: "#a855f7", price: 100 },
-      { id: "ice", name: "Ghiaccio", color: "#38bdf8", price: 150 },
-      { id: "emerald", name: "Smeraldo", color: "#10b981", price: 220 }
+      { id: "violet", name: "Plasma", color: "#a855f7", price: 90 },
+      { id: "ice", name: "Ghiaccio", color: "#38bdf8", price: 120 },
+      { id: "emerald", name: "Smeraldo", color: "#10b981", price: 150 },
+      { id: "magma", name: "Magma", color: "#fb7185", price: 180 },
+      { id: "solar", name: "Solare", color: "#f97316", price: 210 },
+      { id: "cyber", name: "Cyber", color: "#22d3ee", price: 240 },
+      { id: "orchid", name: "Orchidea", color: "#e879f9", price: 280 },
+      { id: "lime", name: "Acido", color: "#a3e635", price: 320 },
+      { id: "royal", name: "Reale", color: "#6366f1", price: 360 },
+      { id: "pearl", name: "Perla", color: "#f8fafc", price: 420 }
     ];
 
-    const STORAGE_KEY = "stack_rush_save_v1";
+    const STORAGE_KEY = "stack_rush_save_v2";
     const defaultSave = { best: 0, coins: 0, unlocked: ["neon"], equipped: "neon" };
 
     function loadSave() {
@@ -293,7 +304,7 @@
       holding: false,
       score: 0,
       fury: 0,
-      ballY: 120,
+      ballY: 140,
       ballVy: 0,
       stackAngle: 0,
       layers: [],
@@ -302,18 +313,18 @@
 
     function createLayers() {
       const layers = [];
-      for (let i = 0; i < 18; i++) {
-        const gapStart = (i * 1.15) % (Math.PI * 2);
+      for (let i = 0; i < 20; i++) {
+        const gapStart = (i * 1.25) % (Math.PI * 2);
         const gapSize = 0.85;
         const hasDanger = i > 1 && i % 3 === 0;
-        const dangerStart = (gapStart + 1.8) % (Math.PI * 2);
+        const dangerStart = (gapStart + 1.9) % (Math.PI * 2);
         layers.push({
-          y: 260 + i * 54,
+          y: 280 + i * 74,
           gapStart,
           gapSize,
           hasDanger,
           dangerStart,
-          dangerSize: 0.9,
+          dangerSize: 0.85,
           cleared: false
         });
       }
@@ -394,6 +405,24 @@
       menuOverlay.classList.remove("hidden");
     }
 
+    async function shareGame() {
+      const url = window.location.href;
+      const text = "Gioca a Stack Rush! Record: " + save.best;
+      if (navigator.share) {
+        try { await navigator.share({ title: "Stack Rush", text, url }); return; } catch (_) {}
+      }
+      if (navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(url);
+          statusEl.textContent = "Link copiato negli appunti.";
+          menuOverlay.classList.remove("hidden");
+          return;
+        } catch (_) {}
+      }
+      statusEl.textContent = url;
+      menuOverlay.classList.remove("hidden");
+    }
+
     document.getElementById("btnPlay").addEventListener("click", startGame);
     document.getElementById("btnSkins").addEventListener("click", () => {
       renderSkins();
@@ -404,27 +433,14 @@
       skinsOverlay.classList.add("hidden");
       menuOverlay.classList.remove("hidden");
     });
+    document.getElementById("btnHudShare").addEventListener("click", shareGame);
     document.getElementById("btnHudMenu").addEventListener("click", () => {
       state.mode = "menu";
       state.holding = false;
       refreshMenuStats();
       menuOverlay.classList.remove("hidden");
     });
-    document.getElementById("btnShare").addEventListener("click", async () => {
-      const url = window.location.href;
-      const text = "Gioca a Stack Rush! Record: " + save.best;
-      if (navigator.share) {
-        try { await navigator.share({ title: "Stack Rush", text, url }); return; } catch (_) {}
-      }
-      if (navigator.clipboard) {
-        try {
-          await navigator.clipboard.writeText(url);
-          statusEl.textContent = "Link copiato negli appunti.";
-          return;
-        } catch (_) {}
-      }
-      statusEl.textContent = url;
-    });
+    document.getElementById("btnShare").addEventListener("click", shareGame);
 
     window.addEventListener("pointerdown", (e) => {
       if (e.target.closest("button") || e.target.closest(".card")) return;
@@ -443,8 +459,8 @@
     });
 
     function spawnBurst(x, y, color) {
-      for (let i = 0; i < 10; i++) {
-        const ang = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+      for (let i = 0; i < 12; i++) {
+        const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.4;
         const spd = 2 + Math.random() * 4;
         state.particles.push({
           x, y,
@@ -470,10 +486,10 @@
     function update() {
       if (state.mode !== "playing") return;
 
-      state.stackAngle += 0.018;
+      state.stackAngle += 0.016;
       if (state.holding) {
         state.ballVy = 9.5;
-        state.fury = Math.min(100, state.fury + 1.1);
+        state.fury = Math.min(100, state.fury + 1.2);
       } else {
         state.ballVy = Math.min(7, state.ballVy + 0.45);
         state.fury = Math.max(0, state.fury - 0.35);
@@ -503,7 +519,7 @@
             return;
           } else {
             state.ballY = layer.y - 14;
-            state.ballVy = state.holding ? 0 : -6.5;
+            state.ballVy = state.holding ? 0 : -6.8;
             break;
           }
         }
@@ -520,38 +536,46 @@
       hudFury.textContent = Math.round(state.fury) + "%";
     }
 
+    function drawPlatform(cx, y, radius, start, end, fillColor, edgeColor) {
+      ctx.beginPath();
+      ctx.arc(cx, y + 12, radius, start, end);
+      ctx.strokeStyle = edgeColor;
+      ctx.lineWidth = 22;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, y, radius, start, end);
+      ctx.strokeStyle = fillColor;
+      ctx.lineWidth = 22;
+      ctx.stroke();
+    }
+
     function draw() {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const cx = w / 2;
-      const cameraOffset = Math.max(0, state.ballY - h * 0.38);
+      const cameraOffset = Math.max(0, state.ballY - h * 0.34);
 
       ctx.clearRect(0, 0, w, h);
 
-      ctx.fillStyle = "rgba(255,255,255,0.08)";
-      ctx.fillRect(cx - 12, 0, 24, h);
+      ctx.fillStyle = "rgba(255,255,255,0.1)";
+      ctx.fillRect(cx - 14, 0, 28, h);
 
-      const radius = Math.min(125, w * 0.28);
-      for (const layer of state.layers) {
+      const radius = Math.min(115, w * 0.25);
+      for (let i = state.layers.length - 1; i >= 0; i--) {
+        const layer = state.layers[i];
         if (layer.cleared) continue;
         const y = layer.y - cameraOffset;
-        if (y < -40 || y > h + 40) continue;
+        if (y < -60 || y > h + 70) continue;
 
         const start = layer.gapStart + state.stackAngle;
         const end = start + Math.PI * 2 - layer.gapSize;
 
-        ctx.strokeStyle = "rgba(244,247,255,0.78)";
-        ctx.lineWidth = 16;
-        ctx.beginPath();
-        ctx.arc(cx, y, radius, start, end);
-        ctx.stroke();
+        drawPlatform(cx, y, radius, start, end, "#e2e8f0", "#475569");
 
         if (layer.hasDanger) {
           const dStart = layer.dangerStart + state.stackAngle;
-          ctx.strokeStyle = "#ff3b5c";
-          ctx.beginPath();
-          ctx.arc(cx, y, radius, dStart, dStart + layer.dangerSize);
-          ctx.stroke();
+          drawPlatform(cx, y, radius, dStart, dStart + layer.dangerSize, "#ff3b5c", "#991b1b");
         }
       }
 
@@ -568,7 +592,7 @@
       const ballScreenY = state.ballY - cameraOffset;
       ctx.fillStyle = state.fury >= 100 ? "#ffd166" : activeSkin.color;
       ctx.beginPath();
-      ctx.arc(cx, ballScreenY, 14, 0, Math.PI * 2);
+      ctx.arc(cx, ballScreenY, 15, 0, Math.PI * 2);
       ctx.fill();
     }
 
