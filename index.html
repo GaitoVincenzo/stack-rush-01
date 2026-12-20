@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STACK RUSH</title>
+  <style>
+    :root {
+      --bg: #070913;
+      --panel: rgba(15, 20, 38, 0.94);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f4f7ff;
+      --muted: #9aa7c7;
+      --accent: #00f5d4;
+      --danger: #ff3b5c;
+      --gold: #ffd166;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 20%, #141c3a 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      pointer-events: auto;
+      background: rgba(12, 16, 31, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      backdrop-filter: blur(8px);
+    }
+
+    button.pill, button.btn {
+      pointer-events: auto;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .fury-wrap {
+      width: 100%;
+      max-width: 420px;
+      margin: 6px auto 0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+    }
+
+    .fury-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00f5d4, #ffd166, #ff3b5c);
+      transition: width 0.12s linear;
+    }
+
+    .score-center {
+      text-align: center;
+      margin-top: 8px;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+    }
+
+    .score-val {
+      font-size: clamp(38px, 8vw, 64px);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .score-sub {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(30px, 7vw, 42px);
+      font-weight: 950;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #00f5d4, #4cc9f0, #ffd166);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 8px 0 18px;
+      line-height: 1.45;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 15px;
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f5d4, #00bbf9);
+      color: #061018;
+      border: none;
+      font-weight: 900;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #ffd166, #ff9f1c);
+      color: #1a1204;
+      border: none;
+      font-weight: 900;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      background: rgba(4, 6, 14, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 560px;
+      max-height: 86vh;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .skins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      overflow-y: auto;
+      padding-right: 4px;
+      pointer-events: auto;
+      touch-action: pan-y;
+    }
+
+    .skin-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .skin-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .skin-orb {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .skin-name {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .skin-action {
+      width: 100%;
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .field-label {
+      display: block;
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .url-input {
+      flex: 1;
+      min-width: 0;
+      pointer-events: auto;
+      user-select: text;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .share-preview {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #dce4ff;
+      white-space: pre-line;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #10182f;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div class="hud-layer">
+    <div>
+      <div class="hud-top">
+        <div class="pill-group">
+          <div class="pill">🪙 <span id="hud-coins">150</span></div>
+          <div class="pill">🏆 <span id="hud-best">0</span></div>
+        </div>
+        <div class="pill-group">
+          <button class="pill" id="btn-top-skins" type="button">SKIN (13)</button>
+          <button class="pill" id="btn-top-share" type="button">CONDIVIDI</button>
+          <button class="pill" id="btn-sound" type="button">🔊</button>
+        </div>
+      </div>
+      <div class="fury-wrap">
+        <div class="fury-fill" id="fury-fill"></div>
+      </div>
+      <div class="score-center" id="hud-score-wrap">
+        <div class="score-val" id="hud-score">0</div>
+        <div class="score-sub" id="hud-mode-label">Tieni premuto per sfondare</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="start-overlay">
+    <div class="card">
+      <h1 class="title">STACK RUSH</h1>
+      <p class="subtitle">
+        Tieni premuto (touch, mouse o Spazio) per distruggere gli anelli colorati. Evita i settori rossi, oppure riempi la barra per attivare la <strong>FURIA</strong>.
+      </p>
+      <button class="btn btn-primary" id="btn-play" type="button">GIOCA ORA</button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btn-open-skins" type="button">SKIN (13)</button>
+        <button class="btn btn-gold" id="btn-open-share" type="button">CONDIVIDI</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="gameover-overlay">
+    <div class="card">
+      <h2 class="title">GAME OVER</h2>
+      <p class="subtitle" id="gameover-summary">Punteggio: 0 • Record: 0</p>
+      <button class="btn btn-primary" id="btn-retry" type="button">RIPROVA</button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btn-go-skins" type="button">SKIN (13)</button>
+        <button class="btn btn-gold" id="btn-go-share" type="button">CONDIVIDI</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="skins-modal" role="dialog" aria-modal="true" aria-labelledby="skins-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="skins-title">Negozio Skin (13)</h2>
+        <button class="pill" id="btn-close-skins" type="button">Chiudi</button>
+      </div>
+      <div class="skins-grid" id="skins-grid"></div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="share-title">Condividi Record & Link</h2>
+        <button class="pill" id="btn-close-share" type="button">Chiudi</button>
+      </div>
+
+      <div>
+        <label class="field-label" for="share-url-input">Link giocabile (auto-rilevato o modificabile)</label>
+        <div class="url-row">
+          <input class="url-input" id="share-url-input" type="url" placeholder="https://tuo-sito.github.io/stack-rush/" />
+          <button class="btn btn-secondary" id="btn-copy-link" type="button" style="width:auto;padding:10px 14px;">Copia</button>
+        </div>
+      </div>
+
+      <div class="share-preview" id="share-preview"></div>
+
+      <button class="btn btn-primary" id="btn-native-share" type="button">Condividi ora</button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btn-share-wa" type="button">WhatsApp</button>
+        <button class="btn btn-secondary" id="btn-share-tg" type="button">Telegram</button>
+      </div>
+      <button class="btn btn-gold" id="btn-copy-msg" type="button">Copia messaggio completo</button>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'stack_rush_save_v1';
+
+      const SKINS = [
+        { id: 'plasma', name: 'Plasma', price: 0, color: '#00f5d4', glow: '#00bbf9', trail: '#72efdd' },
+        { id: 'fuoco', name: 'Fuoco', price: 60, color: '#ff5400', glow: '#ff0054', trail: '#ffbd00' },
+        { id: 'ghiaccio', name: 'Ghiaccio', price: 80, color: '#90e0ef', glow: '#0077b6', trail: '#caf0f8' },
+        { id: 'oro', name: 'Oro', price: 100, color: '#ffd166', glow: '#f77f00', trail: '#fff3b0' },
+        { id: 'mandarino', name: 'Mandarino', price: 120, color: '#ff8c00', glow: '#ffa500', trail: '#ffd27f' },
+        { id: 'cyber', name: 'Cyber Verde', price: 140, color: '#39ff14', glow: '#00b894', trail: '#a8ff96' },
+        { id: 'viola', name: 'Viola Cosmico', price: 160, color: '#b5179e', glow: '#7209b7', trail: '#f72585' },
+        { id: 'lava', name: 'Lava', price: 190, color: '#d00000', glow: '#ff4800', trail: '#ff9e00' },
+        { id: 'smeraldo', name: 'Smeraldo', price: 220, color: '#10b981', glow: '#047857', trail: '#6ee7b7' },
+        { id: 'napoli', name: 'Azzurro Napoli', price: 250, color: '#1d9bf0', glow: '#0ea5e9', trail: '#e0f2fe' },
+        { id: 'galassia', name: 'Galassia', price: 300, color: '#c084fc', glow: '#ec4899', trail: '#f5d0fe' },
+        { id: 'diamante', name: 'Diamante', price: 360, color: '#e0f7fa', glow: '#67e8f9', trail: '#ffffff' },
+        { id: 'arcobaleno', name: 'Arcobaleno', price: 450, color: '#ff4d6d', glow: '#00f5d4', trail: '#ffd166', rainbow: true }
+      ];
+
+      const defaultSave = {
+        coins: 150,
+        best: 0,
+        equipped: 'plasma',
+        unlocked: ['plasma'],
+        sound: true,
+        customUrl: ''
+      };
+
+      function loadSave() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          const unlocked = Array.isArray(raw.unlocked) && raw.unlocked.length
+            ? Array.from(new Set(['plasma', ...raw.unlocked]))
+            : ['plasma'];
+          return {
+            coins: Number.isFinite(raw.coins) ? raw.coins : 150,
+            best: Number.isFinite(raw.best) ? raw.best : 0,
+            equipped: SKINS.some(s => s.id === raw.equipped) ? raw.equipped : 'plasma',
+            unlocked,
+            sound: raw.sound !== false,
+            customUrl: typeof raw.customUrl === 'string' ? raw.customUrl : ''
+          };
+        } catch {
+          return { ...defaultSave };
+        }
+      }
+
+      const state = {
+        save: loadSave(),
+        phase: 'menu', // 'menu' | 'playing' | 'gameover'
+        holding: false,
+        score: 0,
+        combo: 0,
+        fury: 0,
+        furyActive: false,
+        stackY: 0,
+        ballY: 0,
+        ballVy: 0,
+        rotation: 0,
+        rings: [],
+        particles: [],
+        trail: [],
+        shake: 0,
+        lastTime: 0
+      };
+
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.save));
+        } catch {}
+      }
+
+      // Audio procedurale leggero
+      let audioCtx = null;
+      function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.08) {
+        if (!state.save.sound) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.value = gainVal;
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch {}
+      }
+
+      // DOM refs
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const hudCoins = document.getElementById('hud-coins');
+      const hudBest = document.getElementById('hud-best');
+      const hudScore = document.getElementById('hud-score');
+      const hudModeLabel = document.getElementById('hud-mode-label');
+      const furyFill = document.getElementById('fury-fill');
+      const btnSound = document.getElementById('btn-sound');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const gameoverSummary = document.getElementById('gameover-summary');
+
+      const skinsModal = document.getElementById('skins-modal');
+      const skinsGrid = document.getElementById('skins-grid');
+
+      const shareModal = document.getElementById('share-modal');
+      const shareUrlInput = document.getElementById('share-url-input');
+      const sharePreview = document.getElementById('share-preview');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2000);
+      }
+
+      function getActiveSkin() {
+        return SKINS.find(s => s.id === state.save.equipped) || SKINS[0];
+      }
+
+      function getSkinColor(skin, timeSec = 0) {
+        if (skin.rainbow) {
+          const hue = (timeSec * 140) % 360;
+          return `hsl(${hue}, 95%, 60%)`;
+        }
+        return skin.color;
+      }
+
+      function syncHud() {
+        hudCoins.textContent = state.save.coins;
+        hudBest.textContent = state.save.best;
+        hudScore.textContent = state.score;
+        furyFill.style.width = `${Math.min(100, state.fury)}%`;
+        btnSound.textContent = state.save.sound ? '🔊' : '🔇';
+        if (state.furyActive) {
+          hudModeLabel.textContent = '🔥 MODALITÀ FURIA ATTIVA';
+        } else if (state.phase === 'playing') {
+          hudModeLabel.textContent = state.holding ? 'SFONDA!' : 'Tieni premuto per sfondare';
+        } else {
+          hudModeLabel.textContent = 'Pronto';
+        }
+      }
+
+      function buildRings(count = 45) {
+        state.rings = [];
+        for (let i = 0; i < count; i++) {
+          const gapStart = Math.random() * Math.PI * 2;
+          const gapSize = 0.95 + Math.random() * 0.45;
+          const hasDanger = i > 1 && Math.random() < 0.36;
+          const dangerStart = (gapStart + gapSize + 0.55) % (Math.PI * 2);
+          const dangerSize = 0.7 + Math.random() * 0.5;
+          state.rings.push({
+            index: i,
+            y: i * 44,
+            broken: false,
+            gapStart,
+            gapSize,
+            hasDanger,
+            dangerStart,
+            dangerSize
+          });
+        }
+      }
+
+      function resetRun() {
+        state.score = 0;
+        state.combo = 0;
+        state.fury = 0;
+        state.furyActive = false;
+        state.stackY = 0;
+        state.ballY = -36;
+        state.ballVy = 0;
+        state.rotation = 0;
+        state.particles = [];
+        state.trail = [];
+        state.shake = 0;
+        buildRings(50);
+        syncHud();
+      }
+
+      function startGame() {
+        closeModals();
+        resetRun();
+        state.phase = 'playing';
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        playTone(520, 0.12, 'triangle', 0.08);
+      }
+
+      function gameOver() {
+        state.phase = 'gameover';
+        state.holding = false;
+        if (state.score > state.save.best) {
+          state.save.best = state.score;
+        }
+        persist();
+        syncHud();
+        gameoverSummary.textContent = `Punteggio: ${state.score} • Record: ${state.save.best}`;
+        gameoverOverlay.classList.remove('hidden');
+        playTone(170, 0.25, 'sawtooth', 0.1);
+      }
+
+      function spawnBurst(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 80 + Math.random() * 240;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8,
+            size: 3 + Math.random() * 5,
+            color
+          });
+        }
+      }
+
+      // Negozio Skin
+      function renderSkins() {
+        skinsGrid.innerHTML = '';
+        const nowSec = performance.now() / 1000;
+        SKINS.forEach(skin => {
+          const unlocked = state.save.unlocked.includes(skin.id);
+          const active = state.save.equipped === skin.id;
+
+          const card = d
