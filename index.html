@@ -15,31 +15,67 @@
       --danger: #ff3b5c;
       --gold: #ffd166;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #121c33 0%, var(--bg) 68%);
       color: var(--text);
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
-      touch-action: manipulation;
+      touch-action: none;
     }
     #app {
       position: relative;
       width: 100%;
       height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
     }
     canvas {
       display: block;
       width: 100%;
       height: 100%;
+    }
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .hud-box {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+    }
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .chip-btn {
+      width: auto;
+      margin: 0;
+      padding: 8px 12px;
+      font-size: 12px;
+      border-radius: 12px;
+      background: rgba(17, 24, 39, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
     .overlay {
       position: fixed;
@@ -49,134 +85,504 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(7, 11, 20, 0.82);
-      pointer-events: auto;
+      background: rgba(7, 11, 20, 0.84);
+      backdrop-filter: blur(6px);
     }
-    .overlay.hidden { display: none; }
+    .overlay.hidden {
+      display: none;
+    }
     .card {
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 24px;
       text-align: center;
-      position: relative;
-      z-index: 51;
-      pointer-events: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .title {
+      margin: 0 0 6px;
+      font-size: 30px;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+    }
+    .stat strong {
+      display: block;
+      font-size: 18px;
+      color: var(--gold);
+    }
+    .stat span {
+      font-size: 11px;
+      color: var(--muted);
     }
     button {
       width: 100%;
       border: 0;
       border-radius: 14px;
       padding: 14px 18px;
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 800;
       cursor: pointer;
-      pointer-events: auto;
       margin-top: 10px;
+      touch-action: manipulation;
     }
-    #btnPlay { background: linear-gradient(90deg, #00f5d4, #00bbf9); color: #051018; }
-    #btnSkins { background: #1f2937; color: var(--text); }
-    #btnShare { background: #f59e0b; color: #140d00; }
-    #status { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 18px; }
+    #btnPlay {
+      background: linear-gradient(90deg, var(--accent), #00bbf9);
+      color: #041018;
+    }
+    #btnSkins {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    #btnShare {
+      background: linear-gradient(90deg, var(--gold), #f59e0b);
+      color: #160e00;
+    }
+    .skins-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .skin-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+      margin: 0;
+      color: var(--text);
+    }
+    .skin-item.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .skin-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    #status {
+      margin-top: 12px;
+      min-height: 18px;
+      font-size: 13px;
+      color: var(--accent);
+    }
   </style>
 </head>
 <body>
   <div id="app">
+    <div class="hud">
+      <div class="hud-box">PUNTI: <span id="hudScore">0</span> · FURIA: <span id="hudFury">0%</span></div>
+      <div class="hud-actions">
+        <button id="btnHudMenu" class="chip-btn" type="button">MENU</button>
+      </div>
+    </div>
+
     <canvas id="game"></canvas>
-    <div id="menu" class="overlay">
+
+    <div id="menuOverlay" class="overlay">
       <div class="card">
-        <h1 style="margin:0 0 8px;">STACK RUSH</h1>
-        <p style="margin:0 0 14px;color:var(--muted);font-size:14px;">
-          Tieni premuto per sfondare. Evita i settori rossi.
+        <h1 class="title">STACK RUSH</h1>
+        <p class="subtitle">
+          Tieni premuto (o premi SPAZIO) per sfondare i blocchi. Evita le zone rosse, a meno che la Furia non sia al 100%.
         </p>
+        <div class="stats-row">
+          <div class="stat"><strong id="bestScore">0</strong><span>RECORD</span></div>
+          <div class="stat"><strong id="coinsCount">0</strong><span>MONETE</span></div>
+          <div class="stat"><strong id="activeSkinLabel">Neon</strong><span>SKIN</span></div>
+        </div>
         <button id="btnPlay" type="button">GIOCA ORA</button>
-        <button id="btnSkins" type="button">SKIN</button>
+        <button id="btnSkins" type="button">NEGOZIO SKIN</button>
         <button id="btnShare" type="button">CONDIVIDI</button>
         <div id="status"></div>
+      </div>
+    </div>
+
+    <div id="skinsOverlay" class="overlay hidden">
+      <div class="card">
+        <h2 style="margin:0 0 6px;">NEGOZIO SKIN</h2>
+        <p class="subtitle" style="margin-bottom:10px;">Monete disponibili: <strong id="shopCoins">0</strong></p>
+        <div id="skinsGrid" class="skins-grid"></div>
+        <button id="btnCloseSkins" type="button" style="background:#374151;color:#fff;">TORNA AL MENU</button>
       </div>
     </div>
   </div>
 
   <script>
+    const SKINS = [
+      { id: "neon", name: "Neon", color: "#00f5d4", price: 0 },
+      { id: "gold", name: "Oro", color: "#ffd166", price: 30 },
+      { id: "crimson", name: "Rubino", color: "#ff3b5c", price: 60 },
+      { id: "violet", name: "Plasma", color: "#a855f7", price: 100 },
+      { id: "ice", name: "Ghiaccio", color: "#38bdf8", price: 150 },
+      { id: "emerald", name: "Smeraldo", color: "#10b981", price: 220 }
+    ];
+
+    const STORAGE_KEY = "stack_rush_save_v1";
+    const defaultSave = { best: 0, coins: 0, unlocked: ["neon"], equipped: "neon" };
+
+    function loadSave() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (!parsed) return { ...defaultSave };
+        return {
+          best: Number(parsed.best) || 0,
+          coins: Number(parsed.coins) || 0,
+          unlocked: Array.isArray(parsed.unlocked) && parsed.unlocked.length ? parsed.unlocked : ["neon"],
+          equipped: parsed.equipped || "neon"
+        };
+      } catch (_) {
+        return { ...defaultSave };
+      }
+    }
+
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+      } catch (_) {}
+    }
+
+    let save = loadSave();
+
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
-    const menu = document.getElementById("menu");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const skinsOverlay = document.getElementById("skinsOverlay");
+    const skinsGrid = document.getElementById("skinsGrid");
     const statusEl = document.getElementById("status");
-    let running = false;
-    let smash = false;
-    let y = 0;
-    let score = 0;
+    const hudScore = document.getElementById("hudScore");
+    const hudFury = document.getElementById("hudFury");
 
     function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener("resize", resize);
     resize();
 
-    document.getElementById("btnPlay").addEventListener("click", () => {
-      menu.classList.add("hidden");
-      running = true;
-      y = 0;
-      score = 0;
+    let state = {
+      mode: "menu", // menu | playing | gameover
+      holding: false,
+      score: 0,
+      fury: 0,
+      ballY: 120,
+      ballVy: 0,
+      stackAngle: 0,
+      layers: [],
+      particles: []
+    };
+
+    function createLayers() {
+      const layers = [];
+      for (let i = 0; i < 18; i++) {
+        const gapStart = (i * 1.15) % (Math.PI * 2);
+        const gapSize = 0.85;
+        const hasDanger = i > 1 && i % 3 === 0;
+        const dangerStart = (gapStart + 1.8) % (Math.PI * 2);
+        layers.push({
+          y: 260 + i * 54,
+          gapStart,
+          gapSize,
+          hasDanger,
+          dangerStart,
+          dangerSize: 0.9,
+          cleared: false
+        });
+      }
+      return layers;
+    }
+
+    function refreshMenuStats() {
+      const skin = SKINS.find(s => s.id === save.equipped) || SKINS[0];
+      document.getElementById("bestScore").textContent = save.best;
+      document.getElementById("coinsCount").textContent = save.coins;
+      document.getElementById("shopCoins").textContent = save.coins;
+      document.getElementById("activeSkinLabel").textContent = skin.name;
+      hudScore.textContent = state.score;
+      hudFury.textContent = Math.round(state.fury) + "%";
+    }
+
+    function renderSkins() {
+      skinsGrid.innerHTML = "";
+      SKINS.forEach(skin => {
+        const unlocked = save.unlocked.includes(skin.id);
+        const active = save.equipped === skin.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "skin-item" + (active ? " active" : "");
+        const label = active ? "Attiva" : unlocked ? "Equipaggia" : skin.price + " monete";
+        btn.innerHTML =
+          '<span class="skin-swatch" style="background:' + skin.color + '"></span>' +
+          '<strong>' + skin.name + '</strong><br>' +
+          '<small style="color:#9aa7c7">' + label + '</small>';
+        btn.addEventListener("click", () => {
+          if (!unlocked) {
+            if (save.coins < skin.price) {
+              statusEl.textContent = "Monete insufficienti per " + skin.name + ".";
+              skinsOverlay.classList.add("hidden");
+              menuOverlay.classList.remove("hidden");
+              return;
+            }
+            save.coins -= skin.price;
+            save.unlocked.push(skin.id);
+          }
+          save.equipped = skin.id;
+          persistSave();
+          refreshMenuStats();
+          renderSkins();
+        });
+        skinsGrid.appendChild(btn);
+      });
+    }
+
+    function startGame() {
+      state = {
+        mode: "playing",
+        holding: false,
+        score: 0,
+        fury: 0,
+        ballY: 140,
+        ballVy: 0,
+        stackAngle: 0,
+        layers: createLayers(),
+        particles: []
+      };
       statusEl.textContent = "";
-    });
+      menuOverlay.classList.add("hidden");
+      skinsOverlay.classList.add("hidden");
+      refreshMenuStats();
+    }
 
+    function gameOver(reason) {
+      state.mode = "gameover";
+      state.holding = false;
+      if (state.score > save.best) save.best = state.score;
+      const earned = Math.floor(state.score / 3);
+      save.coins += earned;
+      persistSave();
+      refreshMenuStats();
+      statusEl.textContent = reason + " · +" + earned + " monete";
+      document.getElementById("btnPlay").textContent = "RIGIOCA";
+      menuOverlay.classList.remove("hidden");
+    }
+
+    document.getElementById("btnPlay").addEventListener("click", startGame);
     document.getElementById("btnSkins").addEventListener("click", () => {
-      statusEl.textContent = "Negozio skin: sblocca nuove varianti nelle prossime partite.";
+      renderSkins();
+      menuOverlay.classList.add("hidden");
+      skinsOverlay.classList.remove("hidden");
     });
-
+    document.getElementById("btnCloseSkins").addEventListener("click", () => {
+      skinsOverlay.classList.add("hidden");
+      menuOverlay.classList.remove("hidden");
+    });
+    document.getElementById("btnHudMenu").addEventListener("click", () => {
+      state.mode = "menu";
+      state.holding = false;
+      refreshMenuStats();
+      menuOverlay.classList.remove("hidden");
+    });
     document.getElementById("btnShare").addEventListener("click", async () => {
       const url = window.location.href;
+      const text = "Gioca a Stack Rush! Record: " + save.best;
       if (navigator.share) {
-        try { await navigator.share({ title: "Stack Rush", url }); return; } catch (_) {}
+        try { await navigator.share({ title: "Stack Rush", text, url }); return; } catch (_) {}
       }
       if (navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-        statusEl.textContent = "Link copiato negli appunti.";
+        try {
+          await navigator.clipboard.writeText(url);
+          statusEl.textContent = "Link copiato negli appunti.";
+          return;
+        } catch (_) {}
       }
+      statusEl.textContent = url;
     });
 
-    const setSmash = (v) => { if (running) smash = v; };
     window.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
-      setSmash(true);
+      if (e.target.closest("button") || e.target.closest(".card")) return;
+      if (state.mode === "playing") state.holding = true;
     });
-    window.addEventListener("pointerup", () => setSmash(false));
-    window.addEventListener("pointercancel", () => setSmash(false));
+    window.addEventListener("pointerup", () => { state.holding = false; });
+    window.addEventListener("pointercancel", () => { state.holding = false; });
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && state.mode === "playing") {
+        e.preventDefault();
+        state.holding = true;
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space") state.holding = false;
+    });
+
+    function spawnBurst(x, y, color) {
+      for (let i = 0; i < 10; i++) {
+        const ang = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+        const spd = 2 + Math.random() * 4;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1,
+          size: 3 + Math.random() * 4,
+          color
+        });
+      }
+    }
+
+    function normalizeAngle(a) {
+      const tau = Math.PI * 2;
+      return ((a % tau) + tau) % tau;
+    }
+
+    function angleInArc(angle, start, size) {
+      const a = normalizeAngle(angle - start);
+      return a <= size;
+    }
+
+    function update() {
+      if (state.mode !== "playing") return;
+
+      state.stackAngle += 0.018;
+      if (state.holding) {
+        state.ballVy = 9.5;
+        state.fury = Math.min(100, state.fury + 1.1);
+      } else {
+        state.ballVy = Math.min(7, state.ballVy + 0.45);
+        state.fury = Math.max(0, state.fury - 0.35);
+      }
+      state.ballY += state.ballVy;
+
+      const activeSkin = SKINS.find(s => s.id === save.equipped) || SKINS[0];
+      const cx = window.innerWidth / 2;
+
+      for (const layer of state.layers) {
+        if (layer.cleared) continue;
+        if (state.ballY + 14 >= layer.y) {
+          const hitAngle = normalizeAngle(Math.PI / 2 - state.stackAngle);
+          const inGap = angleInArc(hitAngle, layer.gapStart, layer.gapSize);
+          const inDanger = layer.hasDanger && angleInArc(hitAngle, layer.dangerStart, layer.dangerSize);
+
+          if (inGap || state.fury >= 100) {
+            layer.cleared = true;
+            state.score += state.fury >= 100 ? 2 : 1;
+            spawnBurst(cx, layer.y, activeSkin.color);
+            if (state.layers.every(l => l.cleared)) {
+              state.ballY = 140;
+              state.layers = createLayers();
+            }
+          } else if (inDanger) {
+            gameOver("Zona rossa colpita!");
+            return;
+          } else {
+            state.ballY = layer.y - 14;
+            state.ballVy = state.holding ? 0 : -6.5;
+            break;
+          }
+        }
+      }
+
+      state.particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.04;
+      });
+      state.particles = state.particles.filter(p => p.life > 0);
+
+      hudScore.textContent = state.score;
+      hudFury.textContent = Math.round(state.fury) + "%";
+    }
+
+    function draw() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const cx = w / 2;
+      const cameraOffset = Math.max(0, state.ballY - h * 0.38);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Pila centrale
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect(cx - 12, 0, 24, h);
+
+      // Anelli
+      const radius = Math.min(125, w * 0.28);
+      for (const layer of state.layers) {
+        if (layer.cleared) continue;
+        const y = layer.y - cameraOffset;
+        if (y < -40 || y > h + 40) continue;
+
+        const start = layer.gapStart + state.stackAngle;
+        const end = start + Math.PI * 2 - layer.gapSize;
+
+        ctx.strokeStyle = "rgba(244,247,255,0.78)";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.arc(cx, y, radius, start, end);
+        ctx.stroke();
+
+        if (layer.hasDanger) {
+          const dStart = layer.dangerStart + state.stackAngle;
+          ctx.strokeStyle = "#ff3b5c";
+          ctx.beginPath();
+          ctx.arc(cx, y, radius, dStart, dStart + layer.dangerSize);
+          ctx.stroke();
+        }
+      }
+
+      // Particelle
+      for (const p of state.particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - cameraOffset, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Palla
+      const activeSkin = SKINS.find(s => s.id === save.equipped) || SKINS[0];
+      const ballScreenY = state.ballY - cameraOffset;
+      ctx.fillStyle = state.fury >= 100 ? "#ffd166" : activeSkin.color;
+      ctx.beginPath();
+      ctx.arc(cx, ballScreenY, 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     function loop() {
-      ctx.fillStyle = "#070b14";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      if (running) {
-        y += smash ? 7 : 2;
-        if (smash) score += 1;
-        if (y > 140) y = 0;
-      }
-
-      ctx.strokeStyle = "rgba(255,255,255,0.2)";
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.arc(cx, cy + 40, 80, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.fillStyle = smash ? "#00f5d4" : "#ffd166";
-      ctx.beginPath();
-      ctx.arc(cx, cy - 50 + y * 0.4, 22, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#f4f7ff";
-      ctx.font = "700 28px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(String(score), cx, 90);
-
+      update();
+      draw();
       requestAnimationFrame(loop);
     }
+
+    refreshMenuStats();
     loop();
   </script>
 </body>
