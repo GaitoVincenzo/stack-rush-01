@@ -443,4 +443,51 @@
           furyTimer -= dt;
           if (furyTimer <= 0) { furyActive = false; furyTimer = 0; }
           updateHud();
-     
+        }
+        if (mode === 'playing' && mover) {
+          mover.x += mover.dir * mover.speed * dt;
+          var maxRight = viewW - mover.w * 0.35, minLeft = -mover.w * 0.65;
+          if (mover.x >= maxRight) { mover.x = maxRight; mover.dir = -1; }
+          if (mover.x <= minLeft) { mover.x = minLeft; mover.dir = 1; }
+        }
+        cameraY += (targetCameraY - cameraY) * Math.min(1, dt * 8);
+        for (var i = fallingPieces.length - 1; i >= 0; i--) {
+          var p = fallingPieces[i];
+          p.vy += 980 * dt; p.y += p.vy * dt;
+          if (p.y > cameraY + viewH + 120) fallingPieces.splice(i, 1);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, viewW, viewH);
+        var baseScreenY = viewH - 128;
+        for (var j = 0; j < stack.length; j++) {
+          var b = stack[j];
+          var sy = baseScreenY - (b.level * LAYER_H - cameraY);
+          if (sy < -60 || sy > viewH + 60) continue;
+          ctx.fillStyle = getSkinFill(b.level, timeSec);
+          ctx.fillRect(b.x, sy, b.w, LAYER_H - 2);
+        }
+        if (mover && mode === 'playing') {
+          var msy = baseScreenY - (mover.level * LAYER_H - cameraY);
+          ctx.fillStyle = getSkinFill(mover.level, timeSec);
+          ctx.fillRect(mover.x, msy, mover.w, LAYER_H - 2);
+          if (shieldActive) {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+            ctx.strokeRect(mover.x - 2, msy - 2, mover.w + 4, LAYER_H + 2);
+          }
+        }
+        for (var k = 0; k < fallingPieces.length; k++) {
+          var fp = fallingPieces[k];
+          var fsy = baseScreenY - (fp.y - cameraY);
+          ctx.fillStyle = fp.color;
+          ctx.fillRect(fp.x, fsy, fp.w, LAYER_H - 2);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      resetGame();
+      renderSkins();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
