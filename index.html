@@ -6,567 +6,521 @@
   <title>STACK RUSH</title>
   <style>
     :root {
-      --bg: #070913;
-      --panel: #10172b;
-      --border: rgba(255, 255, 255, 0.16);
-      --text: #f4f7ff;
-      --muted: #9aa7c7;
-      --gold: #ffd13b;
-      --cyan: #25f4ee;
-      --danger: #ff3b5c;
-      --ok: #2ee59d;
+      --bg: #070b14;
+      --panel: rgba(15, 23, 42, 0.86);
+      --border: rgba(148, 163, 184, 0.25);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --fury: #fb7185;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #131c33 0%, var(--bg) 70%);
+      color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow: hidden;
     }
     #app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
-    #topbar {
-      position: relative; z-index: 40; display: flex; align-items: center;
-      justify-content: space-between; gap: 8px; padding: 10px 14px;
-      background: #0b1020; border-bottom: 1px solid var(--border);
+    .hud {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 14px 16px; pointer-events: none; gap: 12px;
     }
-    .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-      border-radius: 999px; font-weight: 800; font-size: 13px;
-      border: 1px solid var(--border); background: rgba(255,255,255,0.07);
+    .hud-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 14px; backdrop-filter: blur(8px);
     }
-    .pill-record {
-      background: rgba(255,209,59,0.2); border-color: rgba(255,209,59,0.75);
-      color: var(--gold); font-size: 15px; padding: 7px 14px;
-    }
-    .btn {
-      appearance: none; border: 1px solid var(--border); background: rgba(255,255,255,0.12);
-      color: var(--text); border-radius: 12px; padding: 8px 12px; font-weight: 700;
-      font-size: 13px; cursor: pointer; touch-action: manipulation;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn-gold { background: linear-gradient(135deg, #ffd13b, #ff8c00); color: #0b0d14; border: none; font-weight: 900; }
-    .btn-cyan { background: linear-gradient(135deg, #25f4ee, #3b82f6); color: #071018; border: none; font-weight: 900; }
-    .btn-ad { background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; border: none; font-weight: 800; }
-    #stage-wrap { position: relative; flex: 1; width: 100%; min-height: 240px; overflow: hidden; }
-    #gameCanvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; cursor: pointer; }
-    #live-hud {
-      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-      z-index: 5; pointer-events: none; text-align: center; width: min(92vw, 460px);
-    }
-    #score-big { font-size: clamp(42px, 8vw, 68px); font-weight: 950; line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,0.7); }
-    #record-sub {
-      margin-top: 6px; display: inline-block; padding: 4px 12px; border-radius: 999px;
-      font-size: 13px; font-weight: 800; background: rgba(0,0,0,0.6);
-      border: 1px solid rgba(255,209,59,0.55); color: var(--gold);
-    }
-    #furia-wrap {
-      margin: 8px auto 0; width: 220px; height: 10px; border-radius: 999px;
-      background: rgba(255,255,255,0.14); overflow: hidden; border: 1px solid rgba(255,255,255,0.2);
-    }
-    #furia-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ff8c00, #ff3b5c, #ffd13b); }
-    #smash-bar {
-      position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
-      z-index: 10; padding: 12px 24px; border-radius: 999px; font-size: 15px;
+    .label { font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+    .record { font-size: 28px; font-weight: 900; line-height: 1.05; color: #fde047; }
+    .score { font-size: 22px; font-weight: 800; line-height: 1.1; }
+    .coins { font-size: 14px; color: #fbbf24; font-weight: 700; margin-top: 2px; }
+    .fury-bar { width: 120px; height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .fury-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f97316, var(--fury)); transition: width 0.12s linear; }
+    canvas#gameCanvas {
+      width: 100%; height: 100%; display: block;
+      touch-action: none;
     }
     .overlay {
-      position: fixed; inset: 0; z-index: 50; display: flex; align-items: center;
-      justify-content: center; padding: 16px; background: rgba(5,8,18,0.82);
+      position: absolute; inset: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(6px); padding: 16px;
     }
-    .modal-hidden { display: none !important; }
+    .overlay.hidden { display: none; }
     .card {
-      width: min(94vw, 520px); max-height: 88vh; overflow-y: auto;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 22px;
+      width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 20px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
     }
-    .hero-record {
-      margin: 12px 0 18px; padding: 16px; border-radius: 16px; text-align: center;
-      background: rgba(255,209,59,0.14); border: 2px solid rgba(255,209,59,0.75);
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: 0.04em; }
+    p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      border: 1px solid var(--border); background: #1e293b; color: var(--text);
+      padding: 11px 14px; border-radius: 12px; font-weight: 700; font-size: 14px;
+      cursor: pointer; flex: 1 1 auto;
     }
-    .hero-record .lbl { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); font-weight: 800; }
-    .hero-record .val { font-size: 52px; font-weight: 950; color: var(--gold); line-height: 1.05; }
-    .actions { display: flex; flex-direction: column; gap: 10px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .row > * { flex: 1 1 140px; }
-    .skins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
-    .skin-item {
-      border: 1px solid var(--border); border-radius: 14px; padding: 10px;
-      background: rgba(255,255,255,0.04); display: flex; flex-direction: column;
-      align-items: center; gap: 6px; text-align: center;
+    button.primary { background: linear-gradient(135deg, #0284c7, #6366f1); border-color: transparent; }
+    button.warn { background: linear-gradient(135deg, #ea580c, #e11d48); border-color: transparent; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .skin-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 6px; font-size: 12px;
     }
-    .skin-item.active { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
-    .skin-orb { width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.65); }
-    .skin-name { font-size: 13px; font-weight: 800; }
-    .muted { color: var(--muted); font-size: 13px; }
-    #toast {
-      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
-      z-index: 80; padding: 10px 16px; border-radius: 999px; background: #0f172a;
-      border: 1px solid var(--cyan); color: var(--text); font-weight: 700; font-size: 13px; pointer-events: none;
+    .skin-btn.active { outline: 2px solid #38bdf8; }
+    .swatch { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.35); }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 40; background: #0f172a; border: 1px solid var(--accent);
+      color: var(--text); padding: 10px 16px; border-radius: 999px; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
     }
-    textarea.share-box {
-      width: 100%; min-height: 86px; border-radius: 12px; border: 1px solid var(--border);
-      background: rgba(0,0,0,0.35); color: var(--text); padding: 10px; font-family: inherit; margin: 10px 0;
-    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
   <div id="app">
-    <header id="topbar">
-      <div class="hud-group">
-        <span class="pill pill-record">🏆 RECORD: <span id="topRecord">0</span></span>
-        <span class="pill">🪙 <span id="topCoins">0</span></span>
+    <div class="hud">
+      <div class="hud-box">
+        <div class="label">Record</div>
+        <div class="record" id="hudRecord">0</div>
+        <div class="coins">Monete: <span id="hudCoins">0</span></div>
       </div>
-      <div class="hud-group">
-        <button class="btn" id="btnOpenSkinsTop" type="button">SKIN (13)</button>
-        <button class="btn" id="btnOpenShareTop" type="button">CONDIVIDI</button>
-        <button class="btn" id="btnSound" type="button">🔊</button>
+      <div class="hud-box" style="text-align:right;">
+        <div class="label">Punteggio</div>
+        <div class="score" id="hudScore">0</div>
+        <div class="label" id="hudFuryText" style="margin-top:4px;">Furia</div>
+        <div class="fury-bar"><div class="fury-fill" id="furyFill"></div></div>
       </div>
-    </header>
+    </div>
 
-    <main id="stage-wrap">
-      <canvas id="gameCanvas"></canvas>
-      <div id="live-hud">
-        <div id="score-big">0</div>
-        <div id="record-sub">RECORD: 0</div>
-        <div id="furia-wrap"><div id="furia-bar"></div></div>
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="overlay" id="menuOverlay">
+      <div class="card">
+        <h1>STACK RUSH</h1>
+        <p class="sub">Tocca o premi Spazio per bloccare il blocco. Allinea per caricare la FURIA.</p>
+        <div class="row">
+          <button class="primary" id="btnPlay">Gioca</button>
+          <button id="btnAdCoins">Ad 5s (+150 Monete)</button>
+        </div>
+        <div class="row">
+          <button id="btnShareMenu">Condividi</button>
+        </div>
+        <div class="label" style="margin-top:16px;">Skin (13)</div>
+        <div class="skins" id="skinGrid"></div>
       </div>
-      <button class="btn btn-gold modal-hidden" id="smash-bar" type="button">⬇ TIENI PREMUTO PER SFONDARE</button>
-    </main>
+    </div>
+
+    <div class="overlay hidden" id="gameoverOverlay">
+      <div class="card">
+        <h1>Game Over</h1>
+        <p class="sub" id="goStats">Punteggio: 0 · Record: 0</p>
+        <div class="row">
+          <button class="warn" id="btnRevive">Ad 5s: Revival + Scudo</button>
+          <button class="primary" id="btnRetry">Rigioca</button>
+        </div>
+        <div class="row">
+          <button id="btnShareGo">Condividi</button>
+          <button id="btnMenu">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="adOverlay">
+      <div class="card" style="text-align:center;">
+        <div class="label">Pubblicità ricompensata simulata</div>
+        <h1 id="adCountdown" style="font-size:48px; margin:16px 0;">5</h1>
+        <p class="sub" id="adLabel">Attendi il completamento per ricevere la ricompensa...</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
   </div>
-
-  <section class="overlay" id="startOverlay">
-    <div class="card">
-      <h1 style="margin:0;font-size:32px;">STACK RUSH</h1>
-      <p class="muted" style="margin:6px 0 0;">Tieni premuto sul gioco, sul tasto in basso o su <b>Spazio</b> per sfondare. Evita i blocchi rossi o attiva <b>FURIA</b>.</p>
-      <div class="hero-record">
-        <div class="lbl">🏆 Record Attuale</div>
-        <div class="val" id="startRecord">0</div>
-      </div>
-      <div class="actions">
-        <button class="btn btn-gold" id="btnPlay" type="button" style="padding:14px;font-size:17px;">▶ GIOCA ORA</button>
-        <div class="row">
-          <button class="btn btn-cyan" id="btnOpenSkinsStart" type="button">🎨 SKIN (13)</button>
-          <button class="btn" id="btnOpenShareStart" type="button">📤 CONDIVIDI</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="overlay modal-hidden" id="gameOverOverlay">
-    <div class="card">
-      <h2 style="margin:0;font-size:28px;">GAME OVER</h2>
-      <p class="muted" id="gameOverMsg" style="margin:4px 0 12px;">Ottimo tentativo!</p>
-      <div class="hero-record" style="margin:8px 0 14px;">
-        <div class="lbl">Punteggio / Record</div>
-        <div class="val"><span id="goScore">0</span> <span style="font-size:20px;color:var(--text);">/ 🏆 <span id="goRecord">0</span></span></div>
-        <div class="muted" style="margin-top:6px;">Monete partita: +<span id="goCoins">0</span></div>
-      </div>
-      <div class="actions">
-        <button class="btn btn-ad modal-hidden" id="btnReviveAd" type="button">📺 Rivivi 1x con Scudo (Spot 5s)</button>
-        <button class="btn btn-ad modal-hidden" id="btnDoubleCoinsAd" type="button">📺 Raddoppia Monete x2 (Spot 5s)</button>
-        <button class="btn btn-gold" id="btnRestart" type="button" style="padding:13px;">↻ RIGIOCA</button>
-        <div class="row">
-          <button class="btn btn-cyan" id="btnOpenSkinsGO" type="button">🎨 SKIN (13)</button>
-          <button class="btn" id="btnOpenShareGO" type="button">📤 CONDIVIDI</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="overlay modal-hidden" id="skinsOverlay">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <h2 style="margin:0;">SKIN (13)</h2>
-        <button class="btn" id="btnCloseSkins" type="button">✕ Chiudi</button>
-      </div>
-      <p class="muted" style="margin:6px 0 0;">Saldo: <b>🪙 <span id="shopCoins">0</span></b></p>
-      <div class="skins-grid" id="skinsGrid"></div>
-    </div>
-  </section>
-
-  <section class="overlay modal-hidden" id="shareOverlay">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <h2 style="margin:0;">CONDIVIDI SFIDA</h2>
-        <button class="btn" id="btnCloseShare" type="button">✕ Chiudi</button>
-      </div>
-      <textarea class="share-box" id="shareText" readonly></textarea>
-      <div class="actions">
-        <button class="btn btn-gold" id="btnNativeShare" type="button">📤 Condividi ora</button>
-        <div class="row">
-          <a class="btn" id="linkWhatsApp" target="_blank" rel="noopener noreferrer" style="text-align:center;text-decoration:none;">WhatsApp</a>
-          <a class="btn" id="linkTelegram" target="_blank" rel="noopener noreferrer" style="text-align:center;text-decoration:none;">Telegram</a>
-          <button class="btn btn-cyan" id="btnCopyShare" type="button">📋 Copia</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="overlay modal-hidden" id="adOverlay">
-    <div class="card" style="text-align:center;">
-      <h2 style="margin:0;">📺 SPOT RICOMPENSATO (SIMULAZIONE)</h2>
-      <p class="muted" style="margin:8px 0 14px;">Anteprima dimostrativa per GitHub Pages/web.</p>
-      <div style="font-size:46px;font-weight:950;color:var(--gold);margin:12px 0;" id="adCountdown">5</div>
-      <button class="btn" id="btnCancelAd" type="button">Annulla</button>
-    </div>
-  </section>
-
-  <div id="toast" class="modal-hidden"></div>
 
   <script>
     (() => {
-      const STORAGE_KEY = "stack_rush_save_v1";
+      const STORAGE_KEY = 'stack_rush_save_v1';
       const SKINS = [
-        { id: "plasma", name: "Plasma", price: 0, main: "#25f4ee", glow: "#25f4ee", trail: "#7ef9f5" },
-        { id: "fuoco", name: "Fuoco", price: 80, main: "#ff5500", glow: "#ff7b00", trail: "#ffb703" },
-        { id: "ghiaccio", name: "Ghiaccio", price: 90, main: "#7dd3fc", glow: "#38bdf8", trail: "#e0f2fe" },
-        { id: "oro", name: "Oro", price: 140, main: "#ffd13b", glow: "#f59e0b", trail: "#fef08a" },
-        { id: "mandarino", name: "Mandarino", price: 120, main: "#ff8c00", glow: "#ffa500", trail: "#ffd27f" },
-        { id: "cyber", name: "Cyber Verde", price: 160, main: "#2ee59d", glow: "#10b981", trail: "#a7f3d0" },
-        { id: "viola", name: "Viola Cosmico", price: 180, main: "#a855f7", glow: "#9333ea", trail: "#e9d5ff" },
-        { id: "lava", name: "Lava", price: 200, main: "#dc2626", glow: "#ef4444", trail: "#fca5a5" },
-        { id: "smeraldo", name: "Smeraldo", price: 220, main: "#059669", glow: "#34d399", trail: "#6ee7b7" },
-        { id: "napoli", name: "Azzurro Napoli", price: 250, main: "#1d9bf0", glow: "#60a5fa", trail: "#ffffff" },
-        { id: "arcobaleno", name: "Arcobaleno", price: 320, main: "#ff3b5c", glow: "#ffd13b", trail: "#25f4ee", rainbow: true },
-        { id: "galassia", name: "Galassia", price: 360, main: "#ec4899", glow: "#8b5cf6", trail: "#f9a8d4" },
-        { id: "diamante", name: "Diamante", price: 420, main: "#e0f2fe", glow: "#ffffff", trail: "#67e8f9" }
+        { id: 'cyan', name: 'Ciano', color: '#38bdf8', cost: 0 },
+        { id: 'mandarino', name: 'Mandarino', color: '#fb923c', cost: 0 },
+        { id: 'arcobaleno', name: 'Arcobaleno', color: 'rainbow', cost: 120 },
+        { id: 'lime', name: 'Lime', color: '#4ade80', cost: 50 },
+        { id: 'viola', name: 'Viola', color: '#a855f7', cost: 80 },
+        { id: 'oro', name: 'Oro', color: '#facc15', cost: 150 },
+        { id: 'rosa', name: 'Rosa', color: '#f472b6', cost: 100 },
+        { id: 'ghiaccio', name: 'Ghiaccio', color: '#67e8f9', cost: 90 },
+        { id: 'lava', name: 'Lava', color: '#ef4444', cost: 180 },
+        { id: 'menta', name: 'Menta', color: '#2dd4bf', cost: 70 },
+        { id: 'indaco', name: 'Indaco', color: '#818cf8', cost: 110 },
+        { id: 'corallo', name: 'Corallo', color: '#fb7185', cost: 130 },
+        { id: 'fantasma', name: 'Fantasma', color: '#e2e8f0', cost: 220 }
       ];
 
-      const defaultState = { record: 0, coins: 150, selectedSkin: "plasma", unlockedSkins: ["plasma"], sound: true };
+      const defaultState = {
+        record: 0,
+        coins: 0,
+        selectedSkin: 'mandarino',
+        unlockedSkins: ['cyan', 'mandarino'],
+        reviveUsed: false
+      };
+
       function loadState() {
         try {
-          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-          if (!raw) return { ...defaultState };
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
           return {
             record: Number.isFinite(raw.record) ? raw.record : 0,
-            coins: Number.isFinite(raw.coins) ? raw.coins : 150,
-            selectedSkin: SKINS.some(s => s.id === raw.selectedSkin) ? raw.selectedSkin : "plasma",
-            unlockedSkins: Array.isArray(raw.unlockedSkins) && raw.unlockedSkins.length
-              ? Array.from(new Set(["plasma", ...raw.unlockedSkins.filter(id => SKINS.some(s => s.id === id))]))
-              : ["plasma"],
-            sound: raw.sound !== false
+            coins: Number.isFinite(raw.coins) ? raw.coins : 0,
+            selectedSkin: SKINS.some(s => s.id === raw.selectedSkin) ? raw.selectedSkin : 'mandarino',
+            unlockedSkins: Array.isArray(raw.unlockedSkins) ? [...new Set([...raw.unlockedSkins, 'cyan', 'mandarino'])] : ['cyan', 'mandarino'],
+            reviveUsed: false
           };
-        } catch { return { ...defaultState }; }
+        } catch {
+          return { ...defaultState };
+        }
       }
 
       const state = loadState();
-      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
-
-      let audioCtx = null;
-      function beep(freq = 440, duration = 0.08, type = "sine", gainVal = 0.06) {
-        if (!state.sound) return;
+      function saveState() {
         try {
-          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === "suspended") audioCtx.resume();
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = type; osc.frequency.value = freq; gain.gain.value = gainVal;
-          osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.start(); osc.stop(audioCtx.currentTime + duration);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            record: state.record,
+            coins: state.coins,
+            selectedSkin: state.selectedSkin,
+            unlockedSkins: state.unlockedSkins
+          }));
         } catch {}
       }
 
-      const canvas = document.getElementById("gameCanvas");
-      const ctx = canvas.getContext("2d");
-      const stageWrap = document.getElementById("stage-wrap");
-      const toastEl = document.getElementById("toast");
-      const smashBar = document.getElementById("smash-bar");
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const hudRecord = document.getElementById('hudRecord');
+      const hudScore = document.getElementById('hudScore');
+      const hudCoins = document.getElementById('hudCoins');
+      const furyFill = document.getElementById('furyFill');
+      const hudFuryText = document.getElementById('hudFuryText');
+      const menuOverlay = document.getElementById('menuOverlay');
+      const gameoverOverlay = document.getElementById('gameoverOverlay');
+      const adOverlay = document.getElementById('adOverlay');
+      const adCountdown = document.getElementById('adCountdown');
+      const adLabel = document.getElementById('adLabel');
+      const skinGrid = document.getElementById('skinGrid');
+      const toastEl = document.getElementById('toast');
 
-      const overlays = {
-        start: document.getElementById("startOverlay"),
-        gameOver: document.getElementById("gameOverOverlay"),
-        skins: document.getElementById("skinsOverlay"),
-        share: document.getElementById("shareOverlay"),
-        ad: document.getElementById("adOverlay")
-      };
+      let viewW = 360, viewH = 640, dpr = 1;
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = canvas.clientWidth || window.innerWidth;
+        viewH = canvas.clientHeight || window.innerHeight;
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+      }
+      new ResizeObserver(resizeCanvas).observe(canvas);
+      resizeCanvas();
 
       let toastTimer = null;
       function showToast(msg) {
         toastEl.textContent = msg;
-        toastEl.classList.remove("modal-hidden");
+        toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.add("modal-hidden"), 2200);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
       }
 
-      let activeOverlay = "start";
-      function setOverlay(name) {
-        activeOverlay = name || null;
-        Object.values(overlays).forEach(el => el.classList.add("modal-hidden"));
-        if (name && overlays[name]) overlays[name].classList.remove("modal-hidden");
-        smashBar.classList.toggle("modal-hidden", !game.running || Boolean(activeOverlay));
-      }
-
-      function getSkin() { return SKINS.find(s => s.id === state.selectedSkin) || SKINS[0]; }
-
-      const game = {
-        running: false, holding: false, score: 0, runCoins: 0, combo: 0,
-        furia: 0, isFuria: false, shieldTimer: 0, reviveUsed: false, coinsDoubled: false,
-        ballY: 0, ballVy: 0, stackIndex: 0, rings: [], particles: [], shake: 0,
-        recordBeatenAnnounced: false
-      };
-
-      function createRing(index) {
-        const segCount = 10;
-        const segments = [];
-        const dangerChance = Math.min(0.42, 0.14 + index * 0.012);
-        for (let i = 0; i < segCount; i++) {
-          segments.push(index > 1 && Math.random() < dangerChance ? "danger" : "safe");
-        }
-        if (segments.every(s => s === "danger")) segments[0] = "safe";
-        return { index, segments, rot: index * 0.35 };
-      }
-
-      function resetGame() {
-        Object.assign(game, {
-          running: true, holding: false, score: 0, runCoins: 0, combo: 0,
-          furia: 0, isFuria: false, shieldTimer: 0, reviveUsed: false, coinsDoubled: false,
-          ballY: 0, ballVy: 0, stackIndex: 0, particles: [], shake: 0,
-          recordBeatenAnnounced: false,
-          rings: Array.from({ length: 28 }, (_, i) => createRing(i))
-        });
-        setOverlay(null);
-        syncHUD();
-      }
-
-      function spawnParticles(x, y, color, count = 12) {
-        for (let i = 0; i < count; i++) {
-          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
-          const spd = 2 + Math.random() * 5;
-          game.particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5, life: 1, color });
-        }
-      }
-
-      function triggerGameOver(reason) {
-        game.running = false; game.holding = false;
-        beep(170, 0.25, "sawtooth", 0.09);
-        document.getElementById("gameOverMsg").textContent = reason;
-        document.getElementById("goScore").textContent = game.score;
-        document.getElementById("goRecord").textContent = state.record;
-        document.getElementById("goCoins").textContent = game.runCoins;
-        document.getElementById("btnReviveAd").classList.toggle("modal-hidden", game.reviveUsed);
-        document.getElementById("btnDoubleCoinsAd").classList.toggle("modal-hidden", game.coinsDoubled || game.runCoins <= 0);
-        setOverlay("gameOver");
-        syncHUD();
-      }
-
-      function syncHUD() {
-        const skin = getSkin();
-        const hue = (performance.now() * 0.14) % 360;
-        const activeColor = skin.rainbow ? `hsl(${hue}, 95%, 60%)` : skin.main;
-        document.getElementById("topRecord").textContent = state.record;
-        document.getElementById("topCoins").textContent = state.coins;
-        document.getElementById("shopCoins").textContent = state.coins;
-        document.getElementById("startRecord").textContent = state.record;
-        document.getElementById("score-big").textContent = game.score;
-        document.getElementById("score-big").style.color = game.isFuria ? "#ffd13b" : activeColor;
-        const diff = state.record - game.score;
-        const sub = document.getElementById("record-sub");
-        sub.textContent = state.record === 0 ? "PUNTA AL PRIMO RECORD!" : (game.score >= state.record ? "🔥 IN VETTA! NUOVO RECORD!" : `RECORD: ${state.record} (-${diff})`);
-        document.getElementById("furia-bar").style.width = `${Math.min(100, game.furia)}%`;
-        document.getElementById("btnSound").textContent = state.sound ? "🔊" : "🔇";
-        smashBar.classList.toggle("modal-hidden", !game.running || Boolean(activeOverlay));
-        const txt = `🔥 STACK RUSH: il mio record è ${state.record} punti! Riesci a battermi?`;
-        document.getElementById("shareText").value = txt;
-        const enc = encodeURIComponent(txt);
-        document.getElementById("linkWhatsApp").href = `https://wa.me/?text=${enc}`;
-        document.getElementById("linkTelegram").href = `https://t.me/share/url?text=${enc}`;
+      function updateHud() {
+        hudRecord.textContent = state.record;
+        hudScore.textContent = score;
+        hudCoins.textContent = state.coins;
+        const pct = furyActive ? 100 : Math.min(100, (furyCharge / 5) * 100);
+        furyFill.style.width = pct + '%';
+        hudFuryText.textContent = furyActive ? 'FURIA x2' : 'Furia';
       }
 
       function renderSkins() {
-        const grid = document.getElementById("skinsGrid");
-        grid.innerHTML = "";
-        const hue = (performance.now() * 0.14) % 360;
-        SKINS.forEach(skin => {
+        skinGrid.innerHTML = '';
+        for (const skin of SKINS) {
           const unlocked = state.unlockedSkins.includes(skin.id);
-          const equipped = state.selectedSkin === skin.id;
-          const card = document.createElement("div");
-          card.className = "skin-item" + (equipped ? " active" : "");
-          const orb = document.createElement("div");
-          orb.className = "skin-orb";
-          const col = skin.rainbow ? `hsl(${hue}, 95%, 60%)` : skin.main;
-          orb.style.background = col;
-          orb.style.boxShadow = `0 0 14px ${skin.glow}`;
-          const name = document.createElement("div");
-          name.className = "skin-name";
-          name.textContent = skin.name;
-          card.append(orb, name);
-          if (equipped) {
-            const b = document.createElement("span"); b.className = "muted"; b.textContent = "In uso"; card.appendChild(b);
-          } else if (unlocked) {
-            const useBtn = document.createElement("button"); useBtn.className = "btn btn-cyan"; useBtn.type = "button"; useBtn.textContent = "Usa";
-            useBtn.onclick = () => { state.selectedSkin = skin.id; saveState(); renderSkins(); syncHUD(); showToast(`Skin ${skin.name} attivata`); };
-            card.appendChild(useBtn);
-          } else {
-            const buyBtn = document.createElement("button"); buyBtn.className = "btn btn-gold"; buyBtn.type = "button"; buyBtn.textContent = `🪙 ${skin.price}`;
-            buyBtn.onclick = () => {
-              if (state.coins < skin.price) return showToast("Monete insufficienti: usa lo spot gratis!");
-              state.coins -= skin.price; state.unlockedSkins.push(skin.id); state.selectedSkin = skin.id;
-              saveState(); renderSkins(); syncHUD(); showToast(`Sbloccata ${skin.name}!`);
-            };
-            const adBtn = document.createElement("button"); adBtn.className = "btn btn-ad"; adBtn.type = "button"; adBtn.textContent = "📺 Spot Gratis";
-            adBtn.onclick = () => runRewardedAd(() => {
-              state.unlockedSkins.push(skin.id); state.selectedSkin = skin.id;
-              saveState(); renderSkins(); syncHUD(); showToast(`Skin ${skin.name} sbloccata con spot!`);
-            });
-            card.append(buyBtn, adBtn);
-          }
-          grid.appendChild(card);
-        });
+          const active = state.selectedSkin === skin.id;
+          const btn = document.createElement('button');
+          btn.className = 'skin-btn' + (active ? ' active' : '');
+          const swatch = document.createElement('div');
+          swatch.className = 'swatch';
+          swatch.style.background = skin.color === 'rainbow'
+            ? 'linear-gradient(90deg,#ef4444,#f59e0b,#10b981,#3b82f6,#a855f7)'
+            : skin.color;
+          const title = document.createElement('span');
+          title.textContent = unlocked ? skin.name : `${skin.name} (${skin.cost})`;
+          btn.append(swatch, title);
+          btn.addEventListener('click', () => {
+            if (unlocked) {
+              state.selectedSkin = skin.id;
+              saveState();
+              renderSkins();
+              showToast(`Skin ${skin.name} attiva`);
+            } else if (state.coins >= skin.cost) {
+              state.coins -= skin.cost;
+              state.unlockedSkins.push(skin.id);
+              state.selectedSkin = skin.id;
+              saveState();
+              updateHud();
+              renderSkins();
+              showToast(`Sbloccata ${skin.name}!`);
+            } else {
+              showToast('Monete insufficienti');
+            }
+          });
+          skinGrid.appendChild(btn);
+        }
       }
 
-      let adInterval = null;
-      function runRewardedAd(onComplete) {
-        clearInterval(adInterval);
-        let left = 5;
-        document.getElementById("adCountdown").textContent = left;
-        setOverlay("ad");
-        adInterval = setInterval(() => {
-          left -= 1;
-          document.getElementById("adCountdown").textContent = Math.max(0, left);
-          if (left <= 0) { clearInterval(adInterval); setOverlay(null); onComplete(); }
+      let mode = 'menu'; // 'menu' | 'playing' | 'gameover' | 'ad'
+      let score = 0;
+      let combo = 0;
+      let furyCharge = 0;
+      let furyActive = false;
+      let furyTimer = 0;
+      let shieldActive = false;
+      let doubleCoinsTimer = 0;
+      let stack = [];
+      let mover = null;
+      let fallingPieces = [];
+      let cameraY = 0;
+      let targetCameraY = 0;
+      let timeSec = 0;
+
+      const LAYER_H = 26;
+
+      function getSkinFill(index, t) {
+        const skin = SKINS.find(s => s.id === state.selectedSkin) || SKINS[0];
+        if (skin.color === 'rainbow') {
+          const hue = (t * 90 + index * 22) % 360;
+          return `hsl(${hue}, 92%, 58%)`;
+        }
+        return skin.color;
+      }
+
+      function resetGame() {
+        score = 0;
+        combo = 0;
+        furyCharge = 0;
+        furyActive = false;
+        furyTimer = 0;
+        shieldActive = false;
+        state.reviveUsed = false;
+        cameraY = 0;
+        targetCameraY = 0;
+        fallingPieces = [];
+        const baseW = Math.min(220, viewW * 0.56);
+        stack = [{ x: (viewW - baseW) / 2, w: baseW, level: 0 }];
+        spawnMover();
+        updateHud();
+      }
+
+      function spawnMover() {
+        const top = stack[stack.length - 1];
+        const dir = top.level % 2 === 0 ? 1 : -1;
+        const speed = Math.min(460, 175 + top.level * 8) * (furyActive ? 1.2 : 1);
+        mover = {
+          x: dir === 1 ? -top.w * 0.5 : viewW - top.w * 0.5,
+          w: top.w,
+          dir,
+          speed,
+          level: top.level + 1
+        };
+      }
+
+      function placeBlock() {
+        if (mode !== 'playing' || !mover) return;
+        const top = stack[stack.length - 1];
+        const left = Math.max(top.x, mover.x);
+        const right = Math.min(top.x + top.w, mover.x + mover.w);
+        const overlap = right - left;
+
+        if (overlap <= 4) {
+          if (shieldActive) {
+            shieldActive = false;
+            stack.push({ x: top.x, w: top.w, level: mover.level });
+            score += 1;
+            showToast('Scudo attivato! Blocco salvato');
+            spawnMover();
+            updateHud();
+            return;
+          }
+          fallingPieces.push({ x: mover.x, w: mover.w, y: mover.level * LAYER_H, vy: 0, color: getSkinFill(mover.level, timeSec) });
+          endGame();
+          return;
+        }
+
+        const diff = Math.abs(mover.x - top.x);
+        let finalX = left;
+        let finalW = overlap;
+
+        if (diff <= 8) {
+          finalX = top.x;
+          finalW = top.w;
+          combo += 1;
+          furyCharge += 1;
+          if (furyCharge >= 5 && !furyActive) {
+            furyActive = true;
+            furyTimer = 6.5;
+            furyCharge = 0;
+            showToast('MODALITÀ FURIA x2!');
+          }
+        } else {
+          combo = 0;
+          if (mover.x < top.x) {
+            fallingPieces.push({ x: mover.x, w: top.x - mover.x, y: mover.level * LAYER_H, vy: 0, color: getSkinFill(mover.level, timeSec) });
+          } else {
+            const cutX = top.x + top.w;
+            fallingPieces.push({ x: cutX, w: (mover.x + mover.w) - cutX, y: mover.level * LAYER_H, vy: 0, color: getSkinFill(mover.level, timeSec) });
+          }
+        }
+
+        stack.push({ x: finalX, w: finalW, level: mover.level });
+        const mult = furyActive ? 2 : 1;
+        score += mult;
+        const coinGain = (doubleCoinsTimer > 0 ? 2 : 1) * (combo >= 3 ? 2 : 1);
+        state.coins += coinGain;
+        if (score > state.record) state.record = score;
+        saveState();
+
+        if (stack.length > 9) {
+          targetCameraY = (stack.length - 9) * LAYER_H;
+        }
+        spawnMover();
+        updateHud();
+      }
+
+      function endGame() {
+        mode = 'gameover';
+        saveState();
+        updateHud();
+        document.getElementById('goStats').textContent = `Punteggio: ${score} · Record: ${state.record} · Monete: ${state.coins}`;
+        document.getElementById('btnRevive').disabled = state.reviveUsed;
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      function runRewardedAd(labelText, onReward) {
+        if (mode === 'ad') return;
+        const prevMode = mode;
+        mode = 'ad';
+        let sec = 5;
+        adCountdown.textContent = String(sec);
+        adLabel.textContent = labelText;
+        adOverlay.classList.remove('hidden');
+
+        const iv = setInterval(() => {
+          sec -= 1;
+          adCountdown.textContent = String(Math.max(0, sec));
+          if (sec <= 0) {
+            clearInterval(iv);
+            adOverlay.classList.add('hidden');
+            onReward();
+            mode = prevMode === 'ad' ? 'menu' : prevMode;
+            updateHud();
+          }
         }, 1000);
       }
 
-      document.getElementById("btnCancelAd").onclick = () => { clearInterval(adInterval); setOverlay(game.running ? null : "gameOver"); };
-      const startHold = () => { if (game.running && !activeOverlay) game.holding = true; };
-      const endHold = () => { game.holding = false; };
-      canvas.addEventListener("mousedown", startHold);
-      canvas.addEventListener("touchstart", startHold, { passive: true });
-      smashBar.addEventListener("mousedown", startHold);
-      smashBar.addEventListener("touchstart", startHold, { passive: true });
-      document.addEventListener("mouseup", endHold);
-      document.addEventListener("touchend", endHold);
-      document.addEventListener("touchcancel", endHold);
-      document.addEventListener("keydown", e => {
-        if (e.code === "Escape" && activeOverlay && activeOverlay !== "ad") setOverlay(game.running ? null : "start");
-        if (e.code === "Space" && game.running && !activeOverlay) { e.preventDefault(); game.holding = true; }
-      });
-      document.addEventListener("keyup", e => { if (e.code === "Space") game.holding = false; });
-      ["skins", "share"].forEach(k => overlays[k].addEventListener("click", e => { if (e.target === overlays[k]) setOverlay(game.running ? null : "start"); }));
+      function shareScore() {
+        const text = `STACK RUSH — Record: ${state.record} · Ultimo punteggio: ${score}!`;
+        if (navigator.share) {
+          navigator.share({ title: 'STACK RUSH', text }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => showToast('Risultato copiato!')).catch(() => showToast(text));
+        } else {
+          showToast(text);
+        }
+      }
 
-      document.getElementById("btnPlay").onclick = resetGame;
-      document.getElementById("btnRestart").onclick = resetGame;
-      const openSkins = () => { renderSkins(); setOverlay("skins"); };
-      ["btnOpenSkinsTop", "btnOpenSkinsStart", "btnOpenSkinsGO"].forEach(id => document.getElementById(id).onclick = openSkins);
-      document.getElementById("btnCloseSkins").onclick = () => setOverlay(game.running ? null : "start");
-      const openShare = () => { syncHUD(); setOverlay("share"); };
-      ["btnOpenShareTop", "btnOpenShareStart", "btnOpenShareGO"].forEach(id => document.getElementById(id).onclick = openShare);
-      document.getElementById("btnCloseShare").onclick = () => setOverlay(game.running ? null : "start");
-      document.getElementById("btnSound").onclick = () => { state.sound = !state.sound; saveState(); syncHUD(); };
-      document.getElementById("btnCopyShare").onclick = async () => { try { await navigator.clipboard.writeText(document.getElementById("shareText").value); showToast("Copiato!"); } catch {} };
-      document.getElementById("btnNativeShare").onclick = async () => {
-        const txt = document.getElementById("shareText").value;
-        if (navigator.share) { try { await navigator.share({ title: "STACK RUSH", text: txt }); return; } catch {} }
-        try { await navigator.clipboard.writeText(txt); showToast("Copiato!"); } catch {}
-      };
-      document.getElementById("btnReviveAd").onclick = () => runRewardedAd(() => { game.reviveUsed = true; game.running = true; game.shieldTimer = 4; game.ballVy = -4; setOverlay(null); });
-      document.getElementById("btnDoubleCoinsAd").onclick = () => runRewardedAd(() => {
-        if (game.coinsDoubled) return; game.coinsDoubled = true; state.coins += game.runCoins; game.runCoins *= 2;
-        saveState(); document.getElementById("goCoins").textContent = game.runCoins; document.getElementById("btnDoubleCoinsAd").classList.add("modal-hidden"); syncHUD();
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (mode === 'playing') placeBlock();
       });
 
-      let viewW = 400, viewH = 600;
-      function resizeCanvas() {
-        const rect = stageWrap.getBoundingClientRect();
-        viewW = Math.max(240, rect.width || window.innerWidth || 400);
-        viewH = Math.max(240, rect.height || window.innerHeight - 56 || 600);
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      if (typeof ResizeObserver !== "undefined") new ResizeObserver(resizeCanvas).observe(stageWrap);
-      window.addEventListener("resize", resizeCanvas);
-      resizeCanvas();
-
-      let lastTime = performance.now();
-      function loop(now) {
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
-        try { update(dt); render(now); } catch {}
-        requestAnimationFrame(loop);
-      }
-
-      function update(dt) {
-        if (game.shieldTimer > 0) game.shieldTimer = Math.max(0, game.shieldTimer - dt);
-        if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 28);
-        for (let i = game.particles.length - 1; i >= 0; i--) {
-          const p = game.particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.life -= dt * 2.2;
-          if (p.life <= 0) game.particles.splice(i, 1);
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowDown') {
+          e.preventDefault();
+          if (mode === 'playing') placeBlock();
         }
-        if (!game.running) return;
-        const skin = getSkin();
-        game.ballVy += (game.holding ? 1450 : 620) * dt;
-        game.ballY += game.ballVy * dt;
-        game.rings.forEach(r => { r.rot += dt * (0.45 + Math.min(1.5, game.score * 0.012)); });
-        const spacing = 54, targetRing = game.rings[game.stackIndex];
-        const ringY = targetRing ? (targetRing.index - game.stackIndex) * spacing + 40 : 9999;
-        if (game.ballY >= ringY && targetRing) {
-          const segs = targetRing.segments.length;
-          const norm = (((-game.ballVy > 0 ? 0 : Math.PI * 0.5) - targetRing.rot) % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
-          const hitDanger = targetRing.segments[Math.floor((norm / (Math.PI * 2)) * segs)] === "danger";
-          if (hitDanger && !game.isFuria && game.shieldTimer <= 0 && game.holding) return triggerGameOver("Hai colpito un segmento rosso!");
-          if (game.holding || game.isFuria || !hitDanger) {
-            game.stackIndex += 1; game.score += game.isFuria ? 2 : 1; game.combo += 1;
-            game.furia = Math.min(100, game.furia + (hitDanger ? 14 : 9));
-            if (game.furia >= 100) game.isFuria = true;
-            const earned = game.combo % 5 === 0 ? 2 : 1;
-            game.runCoins += earned; state.coins += earned;
-            if (game.score > state.record) {
-              state.record = game.score;
-              if (!game.recordBeatenAnnounced) { game.recordBeatenAnnounced = true; showToast("🏆 NUOVO RECORD!"); }
-            }
-            saveState();
-            if (game.rings.length - game.stackIndex < 16) game.rings.push(createRing(game.rings.length));
-            spawnParticles(viewW * 0.5, viewH * 0.34 + 28, game.isFuria ? "#ffd13b" : skin.trail, 10);
-            game.shake = game.isFuria ? 10 : 4;
-            beep(320 + Math.min(500, game.combo * 22), 0.06, "triangle", 0.05);
-            game.ballVy = Math.min(game.ballVy, 340);
-            syncHUD();
-          } else {
-            game.ballY = ringY - 1; game.ballVy = -380; game.combo = 0; game.isFuria = false;
-            game.furia = Math.max(0, game.furia - 12); beep(250, 0.05, "sine", 0.04);
+      });
+
+      document.getElementById('btnPlay').addEventListener('click', () => {
+        menuOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        resetGame();
+        mode = 'playing';
+      });
+
+      document.getElementById('btnRetry').addEventListener('click', () => {
+        gameoverOverlay.classList.add('hidden');
+        resetGame();
+        mode = 'playing';
+      });
+
+      document.getElementById('btnMenu').addEventListener('click', () => {
+        gameoverOverlay.classList.add('hidden');
+        menuOverlay.classList.remove('hidden');
+        renderSkins();
+        mode = 'menu';
+      });
+
+      document.getElementById('btnAdCoins').addEventListener('click', () => {
+        runRewardedAd('Monete x2 per 30s + 150 monete bonus...', () => {
+          state.coins += 150;
+          doubleCoinsTimer = 30;
+          saveState();
+          renderSkins();
+          showToast('+150 Monete e x2 attivo!');
+        });
+      });
+
+      document.getElementById('btnRevive').addEventListener('click', () => {
+        if (state.reviveUsed) return;
+        runRewardedAd('Ripristino torre con Scudo protettivo...', () => {
+          state.reviveUsed = true;
+          shieldActive = true;
+          const top = stack[stack.length - 1] || { x: viewW * 0.25, w: viewW * 0.5, level: 0 };
+          top.w = Math.max(top.w, 110);
+          top.x = Math.min(Math.max(0, top.x), viewW - top.w);
+          gameoverOverlay.classList.add('hidden');
+          spawnMover();
+          mode = 'playing';
+          showToast('Revival + Scudo attivo!');
+        });
+      });
+
+      document.getElementById('btnShareMenu').addEventListener('click', shareScore);
+      document.getElementById('btnShareGo').addEventListener('click', shareScore);
+
+      let lastTs = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        timeSec += dt;
+
+        if (doubleCoinsTimer > 0) doubleCoinsTimer = Math.max(0, doubleCoinsTimer - dt);
+        if (furyActive) {
+          furyTimer -= dt;
+          if (furyTimer <= 0) {
+            furyActive = false;
+            furyTimer = 0;
           }
+          updateHud();
         }
-      }
 
-      function render(now) {
-        ctx.clearRect(0, 0, viewW, viewH);
-        const bg = ctx.createLinearGradient(0, 0, 0, viewH);
-        bg.addColorStop(0, "#0b1024"); bg.addColorStop(1, "#050711");
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, viewW, viewH);
-        const cx = viewW * 0.5 + (Math.random() - 0.5) * game.shake;
-        const ballScreenY = viewH * 0.34, spacing = 54, radius = Math.min(130, viewW * 0.31);
-        ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(cx - 14, 0, 28, viewH);
-        if (state.record > 0) {
-          const recY = ballScreenY + 26 + (state.record - game.stackIndex) * spacing - game.ballY;
-          if (recY > 40 && recY < viewH - 20) {
-            ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = "rgba(255,209,59,0.85)"; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.moveTo(cx - radius - 26, recY); ctx.lineTo(cx + radius + 26, recY); ctx.stroke();
-            ctx.setLineDash([]); ctx.fillStyle = "#ffd13b"; ctx.font = "800 12px system-ui, sans-serif";
-            ctx.fillText(`🏆 RECORD ${state.record}`, cx - radius - 22, recY - 6); ctx.restore();
-          }
+        if (mode === 'playing' && mover) {
+          mover.x += mover.dir * mover.speed * dt;
+          const maxRight = viewW - mover.w * 0.35;
+          const minLeft = -mover.w * 0.65;
+          if (mover.x >= maxRight) { mover.x = maxRight; mover.dir = -1; }
+          if (mover.x <= minLeft) { mover.x = minLeft; mover.dir = 1; }
         }
-        const skin = getSkin(), activeColor = skin.rainbow ? `hsl(${(now * 0.14) % 360}, 95%, 60%)` : skin.main;
-        for (let i = game.stackIndex; i < Math.min(game.rings.length, game.stackIndex + 12); i++) {
-          const ring = game.rings[i], ry = ballScreenY + 26 + (i - game.stackIndex) * spacing - game.ballY;
-          if (ry < -40 || ry > viewH + 60) continue;
-          const step = (Math.PI * 2) / ring.segments.length;
-          for (let s = 0; s < ring.segments.length; s++) {
-            ctx.beginPath(); ctx.arc(cx, ry, radius, ring.rot + s * step, ring.rot + (s + 1) * step - 0.04);
-            ctx.strokeStyle = ring.segments[s] === "danger" ? (game.isFuria ? "rgba(255,209,59,0.55)" : "#ff3b5c") : "rgba(148,163,184,0.72)";
-            ctx.lineWidth = 14; ctx.stroke();
-          }
-        }
-        game.particles.forEach(p => { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); });
-        ctx.globalAlpha = 1;
-        ctx.save(); ctx.shadowColor = game.isFuria ? "#ffd13b" : skin.glow; ctx.shadowBlur = game.isFuria ? 28 : 18;
-        ctx.fillStyle = game.isFuria ? "#ffd13b" : activeColor; ctx.beginPath(); ctx.arc(cx, ballScreenY, 16, 0, Math.PI * 2); ctx.fill();
-        if (game.shieldTimer > 0) { ctx.strokeStyle = "#25f4ee"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, ballScreenY, 23, 0, Math.PI * 2); ctx.stroke(); }
-        ctx.restore();
-      }
 
-      syncHUD();
-      requestAnimationFrame(loop);
-    })();
-  </script>
-</body>
-</html>
+        cameraY += (targetCameraY - cameraY) * Math.min(1, dt * 8);
+
+        for (let i = fallingPieces.length - 1; i >= 0; i--) {
+          const p = fallingPieces[i];
+          p.vy += 980 * dt;
+          p.y += p.vy * dt;
+       
