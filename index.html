@@ -7,8 +7,8 @@
   <style>
     :root {
       --bg: #070b14;
-      --panel: rgba(15, 23, 42, 0.88);
-      --border: rgba(148, 163, 184, 0.25);
+      --panel: rgba(15, 23, 42, 0.9);
+      --border: rgba(148, 163, 184, 0.28);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -17,15 +17,15 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      background: radial-gradient(circle at top, #131c33 0%, var(--bg) 70%);
+      background: radial-gradient(circle at top, #131c33 0%, var(--bg) 72%);
       color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow: hidden;
     }
-    #app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
+    #app { position: relative; width: 100%; height: 100%; }
     .hud {
-      position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
       display: flex; justify-content: space-between; align-items: flex-start;
-      padding: 14px 16px; pointer-events: none; gap: 12px;
+      padding: 12px 14px; pointer-events: none; gap: 10px;
     }
     .hud-box {
       background: var(--panel); border: 1px solid var(--border);
@@ -34,41 +34,49 @@
     .label { font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
     .record { font-size: 28px; font-weight: 900; line-height: 1.05; color: #fde047; }
     .score { font-size: 22px; font-weight: 800; line-height: 1.1; }
-    .coins { font-size: 14px; color: #fbbf24; font-weight: 700; margin-top: 2px; }
-    .fury-bar { width: 120px; height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .coins { font-size: 13px; color: #fbbf24; font-weight: 700; margin-top: 2px; }
+    .fury-bar { width: 116px; height: 8px; background: rgba(255,255,255,0.14); border-radius: 999px; overflow: hidden; margin-top: 6px; }
     .fury-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f97316, var(--fury)); transition: width 0.12s linear; }
-    canvas#gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    canvas#gameCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: none; z-index: 1; cursor: pointer;
+    }
+    .action-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 25; display: flex; gap: 10px; width: min(440px, calc(100% - 24px));
+    }
+    .action-bar.hidden { display: none; }
     .overlay {
-      position: absolute; inset: 0; z-index: 20;
+      position: fixed; inset: 0; z-index: 40;
       display: flex; align-items: center; justify-content: center;
-      background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(6px); padding: 16px;
+      background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px); padding: 16px;
     }
     .overlay.hidden { display: none; }
     .card {
       width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 20px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      border-radius: 20px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
     }
     h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: 0.04em; }
-    p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    p.sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     button {
       border: 1px solid var(--border); background: #1e293b; color: var(--text);
-      padding: 11px 14px; border-radius: 12px; font-weight: 700; font-size: 14px;
-      cursor: pointer; flex: 1 1 auto;
+      padding: 12px 14px; border-radius: 12px; font-weight: 700; font-size: 14px;
+      cursor: pointer; flex: 1 1 auto; touch-action: manipulation;
     }
     button.primary { background: linear-gradient(135deg, #0284c7, #6366f1); border-color: transparent; }
     button.warn { background: linear-gradient(135deg, #ea580c, #e11d48); border-color: transparent; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
     .skin-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; font-size: 12px; }
     .skin-btn.active { outline: 2px solid #38bdf8; }
     .swatch { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.35); }
     .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      z-index: 40; background: #0f172a; border: 1px solid var(--accent);
-      color: var(--text); padding: 10px 16px; border-radius: 999px; font-size: 13px;
-      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+      position: fixed; top: 88px; left: 50%; transform: translateX(-50%);
+      z-index: 60; background: #0f172a; border: 1px solid var(--accent);
+      color: var(--text); padding: 9px 16px; border-radius: 999px; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; white-space: nowrap;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -91,16 +99,21 @@
 
     <canvas id="gameCanvas"></canvas>
 
+    <div class="action-bar hidden" id="playBar">
+      <button class="primary" id="btnDrop" type="button">Blocca (Spazio / Tap)</button>
+      <button id="btnPauseMenu" type="button">Menu</button>
+    </div>
+
     <div class="overlay" id="menuOverlay">
       <div class="card">
         <h1>STACK RUSH</h1>
-        <p class="sub">Tocca o premi Spazio per bloccare il blocco. Allinea per caricare la FURIA.</p>
+        <p class="sub">Tocca lo schermo, premi Spazio o usa Blocca per fermare il blocco.</p>
         <div class="row">
-          <button class="primary" id="btnPlay">Gioca</button>
-          <button id="btnAdCoins">Ad 5s (+150 Monete)</button>
+          <button class="primary" id="btnPlay" type="button">Gioca</button>
+          <button id="btnAdCoins" type="button">Ad 5s (+150 Monete)</button>
         </div>
         <div class="row">
-          <button id="btnShareMenu">Condividi</button>
+          <button id="btnShareMenu" type="button">Condividi</button>
         </div>
         <div class="label" style="margin-top:16px;">Skin (13)</div>
         <div class="skins" id="skinGrid"></div>
@@ -112,12 +125,12 @@
         <h1>Game Over</h1>
         <p class="sub" id="goStats">Punteggio: 0 · Record: 0</p>
         <div class="row">
-          <button class="warn" id="btnRevive">Ad 5s: Revival + Scudo</button>
-          <button class="primary" id="btnRetry">Rigioca</button>
+          <button class="warn" id="btnRevive" type="button">Ad 5s: Revival + Scudo</button>
+          <button class="primary" id="btnRetry" type="button">Rigioca</button>
         </div>
         <div class="row">
-          <button id="btnShareGo">Condividi</button>
-          <button id="btnMenu">Menu</button>
+          <button id="btnShareGo" type="button">Condividi</button>
+          <button id="btnMenu" type="button">Menu</button>
         </div>
       </div>
     </div>
@@ -135,7 +148,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = 'stack_rush_save_v1';
+      const STORAGE_KEY = 'stack_rush_save_v2';
       const SKINS = [
         { id: 'cyan', name: 'Ciano', color: '#38bdf8', cost: 0 },
         { id: 'mandarino', name: 'Mandarino', color: '#fb923c', cost: 0 },
@@ -179,6 +192,23 @@
         } catch {}
       }
 
+      let audioCtx = null;
+      function beep(freq = 520, dur = 0.07) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.value = 0.05;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch {}
+      }
+
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
       const hudRecord = document.getElementById('hudRecord');
@@ -186,6 +216,7 @@
       const hudCoins = document.getElementById('hudCoins');
       const furyFill = document.getElementById('furyFill');
       const hudFuryText = document.getElementById('hudFuryText');
+      const playBar = document.getElementById('playBar');
       const menuOverlay = document.getElementById('menuOverlay');
       const gameoverOverlay = document.getElementById('gameoverOverlay');
       const adOverlay = document.getElementById('adOverlay');
@@ -194,15 +225,18 @@
       const skinGrid = document.getElementById('skinGrid');
       const toastEl = document.getElementById('toast');
 
-      let viewW = 360, viewH = 640, dpr = 1;
+      let viewW = window.innerWidth || 360;
+      let viewH = window.innerHeight || 640;
+      let dpr = 1;
+
       function resizeCanvas() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
-        viewW = canvas.clientWidth || window.innerWidth;
-        viewH = canvas.clientHeight || window.innerHeight;
+        viewW = window.innerWidth || document.documentElement.clientWidth || 360;
+        viewH = window.innerHeight || document.documentElement.clientHeight || 640;
         canvas.width = Math.round(viewW * dpr);
         canvas.height = Math.round(viewH * dpr);
       }
-      new ResizeObserver(resizeCanvas).observe(canvas);
+      window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
 
       let toastTimer = null;
@@ -210,7 +244,7 @@
         toastEl.textContent = msg;
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
       }
 
       let mode = 'menu', score = 0, combo = 0, furyCharge = 0, furyActive = false, furyTimer = 0;
@@ -232,6 +266,7 @@
           const unlocked = state.unlockedSkins.includes(skin.id);
           const active = state.selectedSkin === skin.id;
           const btn = document.createElement('button');
+          btn.type = 'button';
           btn.className = 'skin-btn' + (active ? ' active' : '');
           const swatch = document.createElement('div');
           swatch.className = 'swatch';
@@ -242,6 +277,7 @@
           title.textContent = unlocked ? skin.name : `${skin.name} (${skin.cost})`;
           btn.append(swatch, title);
           btn.addEventListener('click', () => {
+            beep(640, 0.05);
             if (unlocked) {
               state.selectedSkin = skin.id;
               saveState(); renderSkins(); showToast(`Skin ${skin.name} attiva`);
@@ -268,9 +304,9 @@
         const top = stack[stack.length - 1];
         const dir = top.level % 2 === 0 ? 1 : -1;
         mover = {
-          x: dir === 1 ? -top.w * 0.5 : viewW - top.w * 0.5,
+          x: dir === 1 ? -top.w * 0.45 : viewW - top.w * 0.55,
           w: top.w, dir,
-          speed: Math.min(460, 175 + top.level * 8) * (furyActive ? 1.2 : 1),
+          speed: Math.min(440, 170 + top.level * 8) * (furyActive ? 1.2 : 1),
           level: top.level + 1
         };
       }
@@ -279,17 +315,19 @@
         score = 0; combo = 0; furyCharge = 0; furyActive = false; furyTimer = 0;
         shieldActive = false; state.reviveUsed = false; cameraY = 0; targetCameraY = 0;
         fallingPieces = [];
-        const baseW = Math.min(220, viewW * 0.56);
+        const baseW = Math.min(220, viewW * 0.58);
         stack = [{ x: (viewW - baseW) / 2, w: baseW, level: 0 }];
         spawnMover(); updateHud();
       }
 
       function endGame() {
         mode = 'gameover';
+        playBar.classList.add('hidden');
         saveState(); updateHud();
         document.getElementById('goStats').textContent = `Punteggio: ${score} · Record: ${state.record} · Monete: ${state.coins}`;
         document.getElementById('btnRevive').disabled = state.reviveUsed;
         gameoverOverlay.classList.remove('hidden');
+        beep(210, 0.18);
       }
 
       function placeBlock() {
@@ -302,6 +340,7 @@
             stack.push({ x: top.x, w: top.w, level: mover.level });
             score += 1;
             showToast('Scudo attivato! Blocco salvato');
+            beep(700, 0.08);
             spawnMover(); updateHud();
             return;
           }
@@ -314,9 +353,14 @@
         let finalW = overlap;
         if (diff <= 8) {
           finalX = top.x; finalW = top.w; combo += 1; furyCharge += 1;
-          if (furyCharge >= 5 && !furyActive) { furyActive = true; furyTimer = 6.5; furyCharge = 0; showToast('MODALITÀ FURIA x2!'); }
+          beep(820 + Math.min(combo, 8) * 40, 0.07);
+          if (furyCharge >= 5 && !furyActive) {
+            furyActive = true; furyTimer = 6.5; furyCharge = 0;
+            showToast('MODALITÀ FURIA x2!');
+          }
         } else {
           combo = 0;
+          beep(460, 0.06);
           if (mover.x < top.x) {
             fallingPieces.push({ x: mover.x, w: top.x - mover.x, y: mover.level * LAYER_H, vy: 0, color: getSkinFill(mover.level, timeSec) });
           } else {
@@ -337,6 +381,7 @@
         if (mode === 'ad') return;
         const prevMode = mode;
         mode = 'ad';
+        playBar.classList.add('hidden');
         let sec = 5;
         adCountdown.textContent = String(sec);
         adLabel.textContent = labelText;
@@ -349,6 +394,7 @@
             adOverlay.classList.add('hidden');
             onReward();
             mode = prevMode === 'ad' ? 'menu' : prevMode;
+            if (mode === 'playing') playBar.classList.remove('hidden');
             updateHud();
           }
         }, 1000);
@@ -361,11 +407,34 @@
         else showToast(text);
       }
 
-      canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'playing') placeBlock(); });
-      window.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowDown') { e.preventDefault(); if (mode === 'playing') placeBlock(); } });
-      document.getElementById('btnPlay').addEventListener('click', () => { menuOverlay.classList.add('hidden'); gameoverOverlay.classList.add('hidden'); resetGame(); mode = 'playing'; });
-      document.getElementById('btnRetry').addEventListener('click', () => { gameoverOverlay.classList.add('hidden'); resetGame(); mode = 'playing'; });
-      document.getElementById('btnMenu').addEventListener('click', () => { gameoverOverlay.classList.add('hidden'); menuOverlay.classList.remove('hidden'); renderSkins(); mode = 'menu'; });
+      function startPlay() {
+        beep(580, 0.08);
+        menuOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        playBar.classList.remove('hidden');
+        resetGame();
+        mode = 'playing';
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (mode === 'playing') { e.preventDefault(); placeBlock(); }
+      });
+      document.getElementById('btnDrop').addEventListener('click', () => { if (mode === 'playing') placeBlock(); });
+      document.getElementById('btnPauseMenu').addEventListener('click', () => {
+        mode = 'menu'; playBar.classList.add('hidden'); renderSkins(); menuOverlay.classList.remove('hidden');
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowDown') {
+          if (mode === 'playing') { e.preventDefault(); placeBlock(); }
+        }
+      });
+
+      document.getElementById('btnPlay').addEventListener('click', startPlay);
+      document.getElementById('btnRetry').addEventListener('click', startPlay);
+      document.getElementById('btnMenu').addEventListener('click', () => {
+        gameoverOverlay.classList.add('hidden'); playBar.classList.add('hidden');
+        renderSkins(); menuOverlay.classList.remove('hidden'); mode = 'menu';
+      });
       document.getElementById('btnAdCoins').addEventListener('click', () => {
         runRewardedAd('Monete x2 per 30s + 150 monete bonus...', () => {
           state.coins += 150; doubleCoinsTimer = 30; saveState(); renderSkins(); showToast('+150 Monete e x2 attivo!');
@@ -378,65 +447,5 @@
           const top = stack[stack.length - 1] || { x: viewW * 0.25, w: viewW * 0.5, level: 0 };
           top.w = Math.max(top.w, 110);
           top.x = Math.min(Math.max(0, top.x), viewW - top.w);
-          gameoverOverlay.classList.add('hidden'); spawnMover(); mode = 'playing'; showToast('Revival + Scudo attivo!');
-        });
-      });
-      document.getElementById('btnShareMenu').addEventListener('click', shareScore);
-      document.getElementById('btnShareGo').addEventListener('click', shareScore);
-
-      let lastTs = performance.now();
-      function frame(now) {
-        const dt = Math.min(0.05, (now - lastTs) / 1000);
-        lastTs = now;
-        timeSec += dt;
-        if (doubleCoinsTimer > 0) doubleCoinsTimer = Math.max(0, doubleCoinsTimer - dt);
-        if (furyActive) {
-          furyTimer -= dt;
-          if (furyTimer <= 0) { furyActive = false; furyTimer = 0; }
-          updateHud();
-        }
-        if (mode === 'playing' && mover) {
-          mover.x += mover.dir * mover.speed * dt;
-          const maxRight = viewW - mover.w * 0.35, minLeft = -mover.w * 0.65;
-          if (mover.x >= maxRight) { mover.x = maxRight; mover.dir = -1; }
-          if (mover.x <= minLeft) { mover.x = minLeft; mover.dir = 1; }
-        }
-        cameraY += (targetCameraY - cameraY) * Math.min(1, dt * 8);
-        for (let i = fallingPieces.length - 1; i >= 0; i--) {
-          const p = fallingPieces[i];
-          p.vy += 980 * dt; p.y += p.vy * dt;
-          if (p.y > cameraY + viewH + 120) fallingPieces.splice(i, 1);
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, viewW, viewH);
-        const baseScreenY = viewH - 96;
-        for (const b of stack) {
-          const sy = baseScreenY - (b.level * LAYER_H - cameraY);
-          if (sy < -60 || sy > viewH + 60) continue;
-          ctx.fillStyle = getSkinFill(b.level, timeSec);
-          ctx.fillRect(b.x, sy, b.w, LAYER_H - 2);
-        }
-        if (mover && mode === 'playing') {
-          const sy = baseScreenY - (mover.level * LAYER_H - cameraY);
-          ctx.fillStyle = getSkinFill(mover.level, timeSec);
-          ctx.fillRect(mover.x, sy, mover.w, LAYER_H - 2);
-          if (shieldActive) {
-            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
-            ctx.strokeRect(mover.x - 2, sy - 2, mover.w + 4, LAYER_H + 2);
-          }
-        }
-        for (const p of fallingPieces) {
-          const sy = baseScreenY - (p.y - cameraY);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(p.x, sy, p.w, LAYER_H - 2);
-        }
-        requestAnimationFrame(frame);
-      }
-
-      resetGame();
-      renderSkins();
-      requestAnimationFrame(frame);
-    })();
-  </script>
-</body>
-</html>
+          gameoverOverlay.classList.add('hidden'); playBar.classList.remove('hidden');
+          spawnMover(); mode = 'playing'; showToast('R
