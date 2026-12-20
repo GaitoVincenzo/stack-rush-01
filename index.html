@@ -3,197 +3,454 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>NEON RUSH — Test Mobile</title>
+  <title>NEON RUSH — Arcade Synthwave</title>
   <style>
+    :root {
+      --bg-1: #090418;
+      --bg-2: #190938;
+      --cyan: #00f5ff;
+      --pink: #ff2a85;
+      --gold: #ffd400;
+      --purple: #9d4edd;
+      --text: #f7f8ff;
+      --muted: #b6b2d6;
+    }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #0b051d; color: #fff; font-family: system-ui, sans-serif;
+      background: radial-gradient(circle at 50% 20%, var(--bg-2), var(--bg-1) 72%);
+      color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #game-canvas {
+      position: fixed; inset: 0; z-index: 1;
+      display: block; width: 100%; height: 100%; touch-action: none;
+    }
     #hud {
-      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
       pointer-events: none;
     }
+    .hud-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .pill {
-      background: rgba(15, 9, 38, 0.85); border: 1px solid #00f5ff;
-      border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px;
+      background: rgba(13, 8, 32, 0.88); border: 1px solid rgba(0, 245, 255, 0.45);
+      border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 800;
     }
-    #menu {
-      position: fixed; inset: 0; z-index: 20;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: rgba(8, 4, 22, 0.85);
+    .pill.gold { border-color: rgba(255, 212, 0, 0.65); color: var(--gold); }
+    .hud-btn {
+      pointer-events: auto; cursor: pointer; border: 1px solid rgba(0, 245, 255, 0.45);
+      background: rgba(13, 8, 32, 0.9); color: var(--text); border-radius: 10px;
+      padding: 6px 10px; font-size: 12px; font-weight: 800;
     }
-    #menu.hidden { display: none; pointer-events: none; }
-    button {
-      cursor: pointer; border: none; border-radius: 14px; padding: 14px 26px;
-      font-size: 16px; font-weight: 900; color: #090418;
-      background: linear-gradient(90deg, #00f5ff, #ffd400);
+    #bar-wrap {
+      position: fixed; top: 46px; left: 50%; transform: translateX(-50%);
+      width: min(400px, 84vw); height: 6px; border-radius: 999px;
+      background: rgba(255,255,255,0.14); overflow: hidden; z-index: 10; pointer-events: none;
     }
-    #turbo {
-      position: fixed; right: 16px; bottom: 20px; z-index: 15;
-      padding: 12px 18px; border-radius: 999px; font-size: 14px;
-      display: none;
+    #bar-fill {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--pink), var(--gold));
     }
-    #turbo.show { display: block; }
+    #zone-banner {
+      position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+      z-index: 12; padding: 6px 16px; border-radius: 999px;
+      background: rgba(255, 42, 133, 0.25); border: 1px solid var(--pink);
+      font-size: 12px; font-weight: 900; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    #zone-banner.show { opacity: 1; }
+    #turbo-btn {
+      position: fixed; right: 14px; bottom: 58px; z-index: 15;
+      display: none; cursor: pointer; border: 2px solid var(--cyan);
+      background: rgba(0, 245, 255, 0.2); color: #fff; border-radius: 999px;
+      padding: 12px 18px; font-size: 13px; font-weight: 900;
+    }
+    #turbo-btn.show { display: inline-block; }
+    #ad-banner {
+      position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%);
+      z-index: 16; width: min(520px, 94vw); display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px;
+      background: rgba(10, 6, 26, 0.94); border: 1px solid rgba(255, 42, 133, 0.5);
+      font-size: 11px;
+    }
+    #ad-banner.hidden { display: none; pointer-events: none; }
+    .ad-tag {
+      background: var(--gold); color: #140924; font-weight: 900;
+      padding: 2px 5px; border-radius: 4px; font-size: 10px;
+    }
+    .mini-btn {
+      cursor: pointer; border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.1); color: #fff; border-radius: 7px;
+      padding: 5px 8px; font-size: 11px; font-weight: 800;
+    }
+    .overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      background: rgba(5, 2, 15, 0.86);
+    }
+    .overlay.hidden { display: none; pointer-events: none; }
+    #ad-overlay { z-index: 50; }
+    .card {
+      width: min(600px, 95vw); max-height: 86vh; overflow-y: auto;
+      border-radius: 18px; padding: 18px;
+      background: linear-gradient(160deg, #1b0d3d, #0a051b);
+      border: 1px solid rgba(0, 245, 255, 0.4);
+    }
+    .title {
+      margin: 0 0 6px; text-align: center; font-size: clamp(26px, 6vw, 40px);
+      font-weight: 900; letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--cyan), var(--pink), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle { margin: 0 0 14px; text-align: center; color: var(--muted); font-size: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
+    .btn {
+      cursor: pointer; border: none; border-radius: 12px; padding: 11px 16px;
+      font-size: 13px; font-weight: 900; color: #090418;
+      background: linear-gradient(90deg, var(--cyan), #72fbff);
+    }
+    .btn.secondary { color: #fff; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); }
+    .btn.gold { color: #170d00; background: linear-gradient(90deg, var(--gold), #ff9f1c); }
+    .btn.pink { color: #fff; background: linear-gradient(90deg, var(--pink), var(--purple)); }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 14px; }
+    .stat { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.06); font-size: 12px; }
+    .grid-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 10px 0 14px; }
+    .lvl-btn {
+      cursor: pointer; border-radius: 10px; padding: 9px 6px; font-size: 11px; font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: #fff;
+    }
+    .lvl-btn.selected { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,245,255,0.35); }
+    .lvl-btn.locked { opacity: 0.45; }
+    .grid-skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+    .skin-card {
+      border-radius: 12px; padding: 10px; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.16); display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .skin-card.equipped { border-color: var(--gold); }
+    .ad-timer { font-size: 34px; font-weight: 900; color: var(--gold); text-align: center; margin: 10px 0; }
   </style>
 </head>
 <body>
-  <div id="hud">
-    <div class="pill" id="pts">PTS 0</div>
-    <div class="pill" id="coins">🪙 0</div>
+  <canvas id="game-canvas"></canvas>
+
+  <header id="hud">
+    <div class="hud-group">
+      <div class="pill" id="hud-score">PTS 0</div>
+      <div class="pill gold" id="hud-coins">🪙 0</div>
+      <div class="pill" id="hud-credits">⚡ 0</div>
+      <div class="pill" id="hud-level">LVL 1</div>
+      <div class="pill" id="hud-combo">x1</div>
+    </div>
+    <div class="hud-group">
+      <button class="hud-btn" id="btn-audio" type="button">🔊</button>
+      <button class="hud-btn" id="btn-pause" type="button">II</button>
+    </div>
+  </header>
+
+  <div id="bar-wrap"><div id="bar-fill"></div></div>
+  <div id="zone-banner">SETTORE 1</div>
+  <button id="turbo-btn" type="button">⚡ TURBO</button>
+
+  <div id="ad-banner">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span class="ad-tag">AD</span>
+      <span>NEON PASS — Annuncio ricompensa</span>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="mini-btn" id="btn-banner-reward" type="button">+150 ⚡</button>
+      <button class="mini-btn" id="btn-banner-hide" type="button">✕</button>
+    </div>
   </div>
 
-  <canvas id="c"></canvas>
+  <!-- Menu -->
+  <section class="overlay" id="overlay-menu">
+    <div class="card">
+      <h1 class="title">NEON RUSH</h1>
+      <p class="subtitle">Trascina il dito per sterzare • Raccogli monete 🪙 (+1 / +3) • Spazio o TURBO</p>
+      <div class="row">
+        <button class="btn" id="btn-play" type="button">▶ GIOCA</button>
+        <button class="btn secondary" id="btn-open-levels" type="button">🗺 LIVELLI</button>
+        <button class="btn pink" id="btn-open-hangar" type="button">🚀 HANGAR SKIN</button>
+        <button class="btn gold" id="btn-daily" type="button">🎁 BONUS GIORNALIERO</button>
+      </div>
+      <div class="stats">
+        <div class="stat">Record: <strong id="menu-best">0</strong></div>
+        <div class="stat">Crediti Neon: <strong id="menu-credits">0 ⚡</strong></div>
+        <div class="stat">Livello: <strong id="menu-level">1</strong></div>
+        <div class="stat">Skin: <strong id="menu-skin">Vipera</strong></div>
+      </div>
+      <div class="row">
+        <button class="btn secondary" id="btn-remove-ads" type="button">🚫 Rimuovi Banner (250 ⚡)</button>
+      </div>
+    </div>
+  </section>
 
-  <button id="turbo" type="button">⚡ TURBO</button>
+  <!-- Livelli -->
+  <section class="overlay hidden" id="overlay-levels">
+    <div class="card">
+      <h2 class="title" style="font-size:26px;">LIVELLI (10 + INFINITA)</h2>
+      <div class="grid-levels" id="levels-grid"></div>
+      <div class="row">
+        <button class="btn" id="btn-levels-play" type="button">▶ AVVIA</button>
+        <button class="btn secondary" id="btn-levels-back" type="button">← INDIETRO</button>
+      </div>
+    </div>
+  </section>
 
-  <div id="menu">
-    <h1 style="margin:0;color:#00f5ff;letter-spacing:2px;">NEON RUSH</h1>
-    <div style="font-size:13px;color:#ccc;">Trascina il dito per sterzare</div>
-    <button id="play" type="button">▶ GIOCA</button>
-  </div>
+  <!-- Hangar -->
+  <section class="overlay hidden" id="overlay-hangar">
+    <div class="card">
+      <h2 class="title" style="font-size:26px;">HANGAR SKIN</h2>
+      <div class="grid-skins" id="skins-grid"></div>
+      <div class="row">
+        <button class="btn secondary" id="btn-hangar-back" type="button">← INDIETRO</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pausa -->
+  <section class="overlay hidden" id="overlay-pause">
+    <div class="card">
+      <h2 class="title" style="font-size:28px;">PAUSA</h2>
+      <div class="row">
+        <button class="btn" id="btn-resume" type="button">▶ RIPRENDI</button>
+        <button class="btn secondary" id="btn-restart" type="button">↻ RICOMINCIA</button>
+        <button class="btn secondary" id="btn-pause-menu" type="button">MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Over -->
+  <section class="overlay hidden" id="overlay-gameover">
+    <div class="card">
+      <h2 class="title" style="font-size:28px;" id="go-title">CORSA TERMINATA</h2>
+      <div class="stats">
+        <div class="stat">Punteggio: <strong id="go-score">0</strong></div>
+        <div class="stat">Monete: <strong id="go-coins">0</strong></div>
+        <div class="stat">Crediti: <strong id="go-earned">0 ⚡</strong></div>
+        <div class="stat">Record: <strong id="go-best">0</strong></div>
+      </div>
+      <div class="row">
+        <button class="btn gold" id="btn-revive" type="button">❤ RIVIVI (AD)</button>
+        <button class="btn" id="btn-go-retry" type="button">↻ RIPROVA</button>
+        <button class="btn secondary" id="btn-go-menu" type="button">MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rewarded Ad -->
+  <section class="overlay hidden" id="ad-overlay">
+    <div class="card">
+      <h2 class="title" style="font-size:24px;">ANNUNCIO PREMIATO</h2>
+      <p class="subtitle" id="ad-desc">Attendi il completamento</p>
+      <div class="ad-timer" id="ad-timer">5</div>
+      <div class="row">
+        <button class="btn secondary" id="btn-ad-close" type="button" disabled>CHIUDI</button>
+      </div>
+    </div>
+  </section>
 
   <script>
     (() => {
-      const canvas = document.getElementById("c");
-      const ctx = canvas.getContext("2d");
-      const menu = document.getElementById("menu");
-      const playBtn = document.getElementById("play");
-      const turboBtn = document.getElementById("turbo");
-      const ptsEl = document.getElementById("pts");
-      const coinsEl = document.getElementById("coins");
+      "use strict";
 
+      const mem = {};
+      const storage = {
+        get(k) { try { return localStorage.getItem(k); } catch (_) { return mem[k] ?? null; } },
+        set(k, v) { try { localStorage.setItem(k, v); } catch (_) { mem[k] = v; } }
+      };
+
+      const SKINS = [
+        { id: "viper", name: "Vipera", cost: 0, shape: "delta", primary: "#00f5ff", secondary: "#ff2a85" },
+        { id: "nova", name: "Nova", cost: 120, shape: "swept", primary: "#ff2a85", secondary: "#ffd400" },
+        { id: "valkyrie", name: "Valchiria", cost: 240, shape: "twin", primary: "#ffd400", secondary: "#00f5ff" },
+        { id: "phantom", name: "Fantasma", cost: 380, shape: "delta", primary: "#b565ff", secondary: "#00f5ff" },
+        { id: "solaris", name: "Solaris", cost: 550, shape: "crown", primary: "#ff9f1c", secondary: "#ff2a85" },
+        { id: "omega", name: "Omega", cost: 800, shape: "crown", primary: "#00ff9d", secondary: "#ffd400" }
+      ];
+
+      const LEVELS = Array.from({ length: 10 }, (_, i) => ({
+        level: i + 1,
+        name: `Settore ${i + 1}`,
+        target: 450 + i * 350,
+        speed: 320 + i * 34,
+        spawnRate: Math.max(0.42, 1.12 - i * 0.06),
+        reward: 35 + i * 15
+      }));
+
+      const DEFAULT_SAVE = {
+        best: 0, credits: 120, unlockedLevel: 1, selectedLevel: 1,
+        isEndless: false, ownedSkins: ["viper"], equippedSkin: "viper",
+        adsRemoved: false, lastDaily: 0
+      };
+
+      let save = Object.assign({}, DEFAULT_SAVE, JSON.parse(storage.get("neon_rush_v2") || "{}"));
+      function persist() { storage.set("neon_rush_v2", JSON.stringify(save)); }
+
+      // Audio
+      const audio = {
+        ctx: null, enabled: true,
+        beep(freq, dur, type = "triangle", vol = 0.07) {
+          if (!this.enabled) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!this.ctx) this.ctx = new AC();
+          if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, this.ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          o.connect(g).connect(this.ctx.destination);
+          o.start();
+          o.stop(this.ctx.currentTime + dur);
+        }
+      };
+
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
       let w = 0, h = 0;
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        w = window.innerWidth;
-        h = window.innerHeight;
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
+        w = window.innerWidth; h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       window.addEventListener("resize", resize);
       resize();
 
-      let playing = false;
-      let score = 0;
-      let coins = 0;
-      let turbo = false;
-      let spawnT = 0;
-      const player = { x: w * 0.5, y: h * 0.78, r: 20 };
-      const items = [];
+      const overlays = {
+        menu: document.getElementById("overlay-menu"),
+        levels: document.getElementById("overlay-levels"),
+        hangar: document.getElementById("overlay-hangar"),
+        pause: document.getElementById("overlay-pause"),
+        gameover: document.getElementById("overlay-gameover"),
+        ad: document.getElementById("ad-overlay")
+      };
+
+      let state = "menu";
+      let trialSkin = null;
+      let reviveUsed = false;
+
+      function showOverlay(name) {
+        Object.entries(overlays).forEach(([k, el]) => {
+          el.classList.toggle("hidden", k !== name);
+        });
+      }
+
+      const run = {
+        score: 0, coins: 0, combo: 1, comboTimer: 0,
+        turbo: 100, turboActive: false, shield: false, magnet: 0,
+        spawnT: 0.3, grid: 0,
+        player: { x: w * 0.5, y: h * 0.78, r: 20 },
+        entities: [], popups: []
+      };
+
+      function syncUI() {
+        document.getElementById("hud-score").textContent = `PTS ${Math.floor(run.score)}`;
+        document.getElementById("hud-coins").textContent = `🪙 ${run.coins}`;
+        document.getElementById("hud-credits").textContent = `⚡ ${save.credits}`;
+        document.getElementById("hud-level").textContent = save.isEndless ? "INFINITA" : `LVL ${save.selectedLevel}`;
+        document.getElementById("hud-combo").textContent = `x${run.combo}`;
+
+        const lvl = LEVELS[Math.min(save.selectedLevel - 1, LEVELS.length - 1)];
+        const pct = save.isEndless ? 100 : Math.min(100, (run.score / lvl.target) * 100);
+        document.getElementById("bar-fill").style.width = `${pct}%`;
+
+        document.getElementById("menu-best").textContent = save.best;
+        document.getElementById("menu-credits").textContent = `${save.credits} ⚡`;
+        document.getElementById("menu-level").textContent = save.isEndless ? "Infinita" : `${save.selectedLevel}`;
+        const skin = SKINS.find(s => s.id === (trialSkin || save.equippedSkin)) || SKINS[0];
+        document.getElementById("menu-skin").textContent = skin.name + (trialSkin ? " (Prova)" : "");
+
+        const banner = document.getElementById("ad-banner");
+        banner.classList.toggle("hidden", !!save.adsRemoved || state === "playing");
+      }
+
+      function bannerMsg(text) {
+        const el = document.getElementById("zone-banner");
+        el.textContent = text;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 1500);
+      }
 
       function startGame() {
-        playing = true;
-        score = 0;
-        coins = 0;
-        turbo = false;
-        spawnT = 0.2;
-        items.length = 0;
-        player.x = w * 0.5;
-        player.y = h * 0.78;
-        menu.classList.add("hidden");
-        turboBtn.classList.add("show");
+        run.score = 0; run.coins = 0; run.combo = 1; run.comboTimer = 0;
+        run.turbo = 100; run.turboActive = false; run.shield = false; run.magnet = 0;
+        run.spawnT = 0.25; run.entities = []; run.popups = [];
+        run.player.x = w * 0.5; run.player.y = h * 0.78;
+        reviveUsed = false;
+        state = "playing";
+        showOverlay(null);
+        document.getElementById("turbo-btn").classList.add("show");
+        const lvl = LEVELS[Math.min(save.selectedLevel - 1, LEVELS.length - 1)];
+        bannerMsg(save.isEndless ? "MODALITÀ INFINITA" : lvl.name.toUpperCase());
+        syncUI();
       }
 
-      function onPlay(e) {
-        e.preventDefault();
-        startGame();
-      }
-      playBtn.addEventListener("pointerup", onPlay);
-      playBtn.addEventListener("click", startGame);
-
-      function moveToClientX(clientX) {
-        player.x = Math.max(24, Math.min(w - 24, clientX));
-      }
-
-      canvas.addEventListener("pointerdown", (e) => {
-        if (!playing) return;
-        moveToClientX(e.clientX);
-      }, { passive: true });
-
-      canvas.addEventListener("pointermove", (e) => {
-        if (!playing) return;
-        moveToClientX(e.clientX);
-      }, { passive: true });
-
-      canvas.addEventListener("touchmove", (e) => {
-        if (!playing || !e.touches.length) return;
-        moveToClientX(e.touches[0].clientX);
-      }, { passive: true });
-
-      turboBtn.addEventListener("pointerdown", () => { turbo = true; });
-      turboBtn.addEventListener("pointerup", () => { turbo = false; });
-      turboBtn.addEventListener("pointercancel", () => { turbo = false; });
-
-      let last = performance.now();
-      function loop(now) {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-
-        const speed = playing ? (turbo ? 540 : 340) : 120;
-
-        if (playing) {
-          score += speed * 0.12 * dt;
-          spawnT -= dt;
-          if (spawnT <= 0) {
-            spawnT = 0.55;
-            const isCoin = Math.random() < 0.55;
-            items.push({
-              isCoin,
-              x: 32 + Math.random() * Math.max(40, w - 64),
-              y: -30,
-              r: isCoin ? 14 : 20
-            });
-          }
-
-          for (let i = items.length - 1; i >= 0; i--) {
-            const it = items[i];
-            it.y += speed * dt;
-            const dist = Math.hypot(it.x - player.x, it.y - player.y);
-            if (dist < it.r + player.r) {
-              items.splice(i, 1);
-              if (it.isCoin) {
-                coins += 1;
-                score += 40;
-              } else if (!turbo) {
-                playing = false;
-                turboBtn.classList.remove("show");
-                menu.classList.remove("hidden");
-                break;
-              }
-              continue;
-            }
-            if (it.y > h + 50) items.splice(i, 1);
-          }
-
-          ptsEl.textContent = `PTS ${Math.floor(score)}`;
-          coinsEl.textContent = `🪙 ${coins}`;
+      function finishRun(completed) {
+        state = "gameover";
+        document.getElementById("turbo-btn").classList.remove("show");
+        const lvl = LEVELS[Math.min(save.selectedLevel - 1, LEVELS.length - 1)];
+        const earned = run.coins * 2 + (completed ? lvl.reward : 0);
+        save.credits += earned;
+        if (Math.floor(run.score) > save.best) save.best = Math.floor(run.score);
+        if (completed && !save.isEndless) {
+          save.unlockedLevel = Math.min(LEVELS.length, Math.max(save.unlockedLevel, save.selectedLevel + 1));
+          document.getElementById("go-title").textContent = `LIVELLO ${save.selectedLevel} COMPLETATO!`;
+        } else {
+          document.getElementById("go-title").textContent = "CORSA TERMINATA";
         }
+        trialSkin = null;
+        persist();
 
-        ctx.clearRect(0, 0, w, h);
-
-        for (const it of items) {
-          ctx.beginPath();
-          ctx.fillStyle = it.isCoin ? "#ffd400" : "#ff2a85";
-          ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        ctx.beginPath();
-        ctx.fillStyle = turbo ? "#ffd400" : "#00f5ff";
-        ctx.moveTo(player.x, player.y - 24);
-        ctx.lineTo(player.x + 20, player.y + 18);
-        ctx.lineTo(player.x - 20, player.y + 18);
-        ctx.closePath();
-        ctx.fill();
-
-        requestAnimationFrame(loop);
+        document.getElementById("go-score").textContent = Math.floor(run.score);
+        document.getElementById("go-coins").textContent = run.coins;
+        document.getElementById("go-earned").textContent = `${earned} ⚡`;
+        document.getElementById("go-best").textContent = save.best;
+        document.getElementById("btn-revive").style.display = reviveUsed ? "none" : "inline-block";
+        showOverlay("gameover");
+        syncUI();
       }
-      requestAnimationFrame(loop);
-    })();
-  </script>
-</body>
-</html>
+
+      // Rewarded Ad
+      let adCb = null, adTimerId = null, adReturnState = "menu";
+      function openAd(desc, cb) {
+        if (state === "ad") return;
+        adReturnState = state;
+        state = "ad";
+        adCb = cb;
+        document.getElementById("ad-desc").textContent = desc;
+        const timerEl = document.getElementById("ad-timer");
+        const closeBtn = document.getElementById("btn-ad-close");
+        let left = 5;
+        timerEl.textContent = "5";
+        closeBtn.disabled = true;
+        closeBtn.textContent = "CHIUDI";
+        showOverlay("ad");
+        clearInterval(adTimerId);
+        adTimerId = setInterval(() => {
+          left -= 1;
+          timerEl.textContent = String(Math.max(0, left));
+          if (left <= 0) {
+            clearInterval(adTimerId);
+            closeBtn.disabled = false;
+            closeBtn.textContent = "RISCUOTI";
+          }
+        }, 1000);
+      }
+
+      document.getElementById("btn-ad-close").addEventListener("click", () => {
+        if (document.getElementById("btn-ad-close").disabled) return;
+        const cb = adCb; adCb = null;
+        if (cb) cb();
+        if (state === "ad") {
+          state = adReturnState === "gameover" ? "playing" : adReturnState;
+          showOverlay(state === "playing" ? null : state);
+        }
+        syncUI();
+      });
+
+      // Renderers for Levels & Skins
+      function renderLevels() {
+        const g = document.getElementById("levels-grid");
