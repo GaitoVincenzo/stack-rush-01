@@ -5,575 +5,295 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>STACK RUSH</title>
   <style>
-    :root {
-      --bg: #090b14;
-      --panel: #121628;
-      --line: rgba(255, 255, 255, 0.12);
-      --gold: #ffd447;
-      --cyan: #38f2ff;
-      --danger: #ff3b5c;
-      --text: #f5f7ff;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
+      padding: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 15%, #192040, var(--bg) 70%);
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #090b14;
+      color: #fff;
+      font-family: system-ui, sans-serif;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 14px;
-      background: rgba(10, 13, 26, 0.94);
-      border-bottom: 1px solid var(--line);
-      z-index: 10;
-      flex-wrap: wrap;
-    }
-    .record-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(255, 212, 71, 0.16);
-      border: 1px solid rgba(255, 212, 71, 0.55);
-      color: var(--gold);
-      font-weight: 800;
-      font-size: 15px;
-    }
-    .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .badge {
-      padding: 6px 10px;
-      border-radius: 10px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      font-size: 13px;
-      font-weight: 700;
-    }
-    button, a.btn-link {
-      cursor: pointer;
-      border: 1px solid var(--line);
-      background: #1c2340;
-      color: var(--text);
-      border-radius: 10px;
-      padding: 7px 12px;
-      font-weight: 700;
-      font-size: 13px;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.primary { background: linear-gradient(135deg, #27d8ff, #5b6cff); color: #060913; border: none; }
-    button.gold { background: linear-gradient(135deg, #ffe37a, #ff9d1c); color: #161004; border: none; }
-    main {
-      position: relative;
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    canvas#gameCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
       touch-action: none;
     }
-    .overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: rgba(6, 8, 16, 0.74);
-      backdrop-filter: blur(4px);
-      z-index: 20;
-    }
-    .modal-hidden { display: none !important; }
-    .card {
-      width: min(520px, 100%);
-      max-height: 86vh;
-      overflow-y: auto;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-    }
-    h1, h2, h3 { margin: 0 0 10px; }
-    .hero-record {
-      text-align: center;
-      padding: 14px;
-      border-radius: 14px;
-      background: rgba(255, 212, 71, 0.12);
-      border: 1px solid rgba(255, 212, 71, 0.45);
-      margin: 12px 0 16px;
-    }
-    .hero-record .num { font-size: 38px; font-weight: 900; color: var(--gold); line-height: 1.1; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-    .skins-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 10px;
-      margin: 12px 0;
-    }
-    .skin-item {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px;
-      background: #0d1120;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      text-align: center;
-    }
-    .swatch {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      box-shadow: 0 0 14px currentColor;
-    }
-    .toast {
+    #top {
       position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #171d36;
-      border: 1px solid var(--cyan);
-      color: var(--text);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      z-index: 50;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: rgba(10, 14, 28, 0.92);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      z-index: 5;
+      flex-wrap: wrap;
     }
-    .note { font-size: 12px; color: #b7c0e0; margin-top: 8px; }
+    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: #1d2647;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.play { background: #38f2ff; color: #061018; border: none; }
+    button.gold { background: #ffd447; color: #1a1200; border: none; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #panel {
+      position: fixed;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 460px);
+      max-height: 75vh;
+      overflow: auto;
+      background: #12172c;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 10;
+      display: none;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .card {
+      background: #0b0f1f;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .dot {
+      width: 26px; height: 26px; border-radius: 50%;
+      margin: 0 auto 6px;
+    }
+    #msg {
+      position: fixed;
+      bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: #182040; border: 1px solid #38f2ff;
+      padding: 7px 14px; border-radius: 999px; font-weight: 700;
+      display: none; z-index: 20;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="record-pill">
-      🏆 RECORD: <span id="hudRecord">0</span>
-      <span id="hudDelta" style="font-size:12px; opacity:0.9;"></span>
+  <div id="top">
+    <div class="row">
+      <strong style="color:#ffd447;">🏆 <span id="rec">0</span></strong>
+      <span>Punti: <b id="sc">0</b></span>
+      <span>🪙 <b id="co">150</b></span>
     </div>
-    <div class="hud-group">
-      <div class="badge">PUNTI: <span id="hudScore">0</span></div>
-      <div class="badge">🪙 <span id="hudCoins">150</span></div>
-      <button id="btnOpenSkins" type="button">SKIN (13)</button>
-      <button id="btnOpenShare" type="button">CONDIVIDI</button>
+    <div class="row">
+      <button class="play" id="bPlay">Gioca</button>
+      <button id="bSkins">Skin (13)</button>
+      <button id="bShare">Condividi</button>
     </div>
-  </header>
+  </div>
 
-  <main>
-    <canvas id="gameCanvas"></canvas>
-
-    <div id="startOverlay" class="overlay">
-      <div class="card" style="text-align:center;">
-        <h1>STACK RUSH</h1>
-        <p class="note">Tieni premuto (mouse, touch o Spazio) per sfondare. Tocca solo le zone sicure: i segmenti rossi ti fermano, salvo <b>FURIA</b>.</p>
-        <div class="hero-record">
-          <div style="font-size:12px; letter-spacing:1px; color:var(--gold);">RECORD ATTUALE</div>
-          <div class="num" id="startRecord">0</div>
-        </div>
-        <div class="row">
-          <button class="primary" id="btnPlay" type="button">GIOCA ORA</button>
-          <button id="btnStartSkins" type="button">SKIN (13)</button>
-          <button id="btnStartShare" type="button">CONDIVIDI</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="gameOverOverlay" class="overlay modal-hidden">
-      <div class="card" style="text-align:center;">
-        <h2>GAME OVER</h2>
-        <div class="hero-record">
-          <div style="font-size:12px; color:var(--gold);">RECORD: <span id="goRecord">0</span></div>
-          <div class="num" id="goScore">0</div>
-          <div class="note">Monete run: +<span id="goCoins">0</span></div>
-        </div>
-        <div class="row">
-          <button class="gold" id="btnReviveAd" type="button">📺 Riprendi 1x (Spot)</button>
-          <button class="gold" id="btnDoubleAd" type="button">📺 x2 Monete (Spot)</button>
-          <button class="primary" id="btnRestart" type="button">RIGIOCA</button>
-          <button id="btnGoShare" type="button">CONDIVIDI</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="skinsOverlay" class="overlay modal-hidden">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h2>SKIN (13) — 🪙 <span id="shopCoins">0</span></h2>
-          <button data-close="skinsOverlay" type="button">Chiudi</button>
-        </div>
-        <div class="skins-grid" id="skinsGrid"></div>
-      </div>
-    </div>
-
-    <div id="shareOverlay" class="overlay modal-hidden">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h2>CONDIVIDI SFIDA</h2>
-          <button data-close="shareOverlay" type="button">Chiudi</button>
-        </div>
-        <p class="note" id="sharePreview"></p>
-        <div class="row" style="margin-top:12px;">
-          <button class="primary" id="btnNativeShare" type="button">Condividi</button>
-          <button id="btnCopyShare" type="button">Copia testo</button>
-          <a class="btn-link" id="linkWhatsApp" target="_blank" rel="noopener">WhatsApp</a>
-          <a class="btn-link" id="linkTelegram" target="_blank" rel="noopener">Telegram</a>
-        </div>
-      </div>
-    </div>
-
-    <div id="adOverlay" class="overlay modal-hidden">
-      <div class="card" style="text-align:center;">
-        <h2>SPOT SIMULATO</h2>
-        <p class="note">Anteprima dimostrativa (per ricavi reali su app/web servono reti come AdMob o AdSense).</p>
-        <div class="hero-record">
-          <div class="num" id="adCountdown">5</div>
-        </div>
-        <button id="btnCancelAd" type="button">Annulla</button>
-      </div>
-    </div>
-  </main>
-
-  <div id="toast" class="toast modal-hidden"></div>
+  <canvas id="c"></canvas>
+  <div id="panel"></div>
+  <div id="msg"></div>
 
   <script>
-    const STORAGE_KEY = 'stack_rush_v1';
-    const RING_GAP = 78;
-    const RING_START_Y = 260;
-    const RING_RADIUS = 68;
-    const BALL_RADIUS = 16;
-
     const SKINS = [
-      { id: 'plasma', name: 'Plasma', price: 0, color: '#38f2ff' },
-      { id: 'fire', name: 'Fuoco', price: 100, color: '#ff5a26' },
-      { id: 'ice', name: 'Ghiaccio', price: 120, color: '#8be9ff' },
-      { id: 'gold', name: 'Oro', price: 180, color: '#ffd447' },
-      { id: 'cyber', name: 'Cyber Verde', price: 160, color: '#2dff8b' },
-      { id: 'violet', name: 'Viola Cosmico', price: 200, color: '#b46bff' },
-      { id: 'lava', name: 'Lava', price: 220, color: '#ff2e4c' },
-      { id: 'emerald', name: 'Smeraldo', price: 200, color: '#10d990' },
-      { id: 'napoli', name: 'Azzurro Napoli', price: 250, color: '#1fa2ff' },
-      { id: 'rainbow', name: 'Arcobaleno', price: 350, color: 'rainbow' },
-      { id: 'galaxy', name: 'Galassia', price: 320, color: '#ff5ec4' },
-      { id: 'diamond', name: 'Diamante', price: 400, color: '#e6fbff' },
-      { id: 'mandarino', name: 'Mandarino', price: 120, color: '#ff8c00' }
+      ['plasma','Plasma',0,'#38f2ff'],['fire','Fuoco',100,'#ff5a26'],['ice','Ghiaccio',120,'#8be9ff'],
+      ['gold','Oro',180,'#ffd447'],['cyber','Cyber Verde',160,'#2dff8b'],['violet','Viola',200,'#b46bff'],
+      ['lava','Lava',220,'#ff2e4c'],['emerald','Smeraldo',200,'#10d990'],['napoli','Napoli',250,'#1fa2ff'],
+      ['rainbow','Arcobaleno',350,'rainbow'],['galaxy','Galassia',320,'#ff5ec4'],['diamond','Diamante',400,'#e6fbff'],
+      ['mandarino','Mandarino',120,'#ff8c00']
     ];
 
-    const state = {
-      record: 0,
-      coins: 150,
-      unlocked: ['plasma'],
-      skin: 'plasma',
-      score: 0,
-      runCoins: 0,
-      coinsDoubled: false,
-      combo: 0,
-      furia: 0,
-      revived: false,
-      shieldTimer: 0,
-      beatenRecordThisRun: false,
-      running: false,
-      holding: false,
-      ballY: 120,
-      ballXOffset: 0,
-      rings: [],
-      particles: []
-    };
+    const save = JSON.parse(localStorage.getItem('stack_rush_gh') || '{}');
+    let record = save.record || 0;
+    let coins = typeof save.coins === 'number' ? save.coins : 150;
+    let unlocked = Array.isArray(save.unlocked) && save.unlocked.length ? save.unlocked : ['plasma'];
+    let skin = save.skin || 'plasma';
 
-    function normalizeAngle(a) {
-      const twoPi = Math.PI * 2;
-      return ((a % twoPi) + twoPi) % twoPi;
+    let running = false, holding = false, score = 0, runCoins = 0, furia = 0, shield = 0, revived = false, doubled = false;
+    let ballY = 120, rings = [];
+
+    const c = document.getElementById('c');
+    const ctx = c.getContext('2d');
+    const panel = document.getElementById('panel');
+
+    function persist() {
+      localStorage.setItem('stack_rush_gh', JSON.stringify({ record, coins, unlocked, skin }));
     }
-
-    function angleInArc(angle, start, span) {
-      if (span <= 0) return false;
-      const twoPi = Math.PI * 2;
-      const a = normalizeAngle(angle);
-      const s = normalizeAngle(start);
-      const end = s + span;
-      if (end <= twoPi) return a >= s && a <= end;
-      return a >= s || a <= (end - twoPi);
+    function notify(t) {
+      const m = document.getElementById('msg');
+      m.textContent = t; m.style.display = 'block';
+      clearTimeout(notify.t); notify.t = setTimeout(() => m.style.display = 'none', 1600);
     }
-
-    function loadState() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        if (typeof raw.record === 'number' && raw.record >= 0) state.record = raw.record;
-        if (typeof raw.coins === 'number' && raw.coins >= 0) state.coins = raw.coins;
-        if (Array.isArray(raw.unlocked) && raw.unlocked.length) {
-          state.unlocked = [...new Set(raw.unlocked)];
-        }
-        if (typeof raw.skin === 'string' && SKINS.some(s => s.id === raw.skin)) {
-          state.skin = raw.skin;
-        }
-      } catch (_) {}
+    function hud() {
+      document.getElementById('rec').textContent = record;
+      document.getElementById('sc').textContent = score;
+      document.getElementById('co').textContent = coins;
     }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          record: state.record,
-          coins: state.coins,
-          unlocked: state.unlocked,
-          skin: state.skin
-        }));
-      } catch (_) {}
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-
-    let audioCtx = null;
-    function beep(freq = 440, dur = 0.08) {
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.frequency.value = freq;
-        g.gain.value = 0.06;
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.start();
-        o.stop(audioCtx.currentTime + dur);
-      } catch (_) {}
-    }
-
-    function toast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('modal-hidden');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add('modal-hidden'), 1800);
-    }
-
-    function currentSkinColor(t = 0) {
-      const s = SKINS.find(x => x.id === state.skin) || SKINS[0];
-      if (s.color === 'rainbow') return `hsl(${(t * 0.15) % 360}, 95%, 60%)`;
-      return s.color;
-    }
-
-    function spawnParticles(x, y, color, count = 14) {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 80 + Math.random() * 220;
-        state.particles.push({
-          x, y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 60,
-          life: 0.45 + Math.random() * 0.25,
-          maxLife: 0.7,
-          color
-        });
-      }
-    }
-
-    function makeRing(index) {
-      const hasDanger = index % 4 !== 0;
-      return {
-        y: RING_START_Y + index * RING_GAP,
-        dangerStart: normalizeAngle(index * 1.15),
-        dangerSpan: hasDanger ? 1.15 : 0,
-        spinSpeed: (index % 2 === 0 ? 1 : -1) * (0.9 + (index % 3) * 0.25),
-        cleared: false
-      };
-    }
-
     function resetRings() {
-      state.rings = Array.from({ length: 18 }, (_, i) => makeRing(i));
+      rings = Array.from({ length: 20 }, (_, i) => ({
+        y: 250 + i * 76,
+        start: (i * 1.1) % (Math.PI * 2),
+        span: i % 4 === 0 ? 0 : 1.15,
+        speed: (i % 2 ? -1 : 1) * 1.1,
+        done: false
+      }));
     }
-
-    function startRun(isRevive = false) {
+    function startGame(isRevive = false) {
+      panel.style.display = 'none';
       if (!isRevive) {
-        state.score = 0;
-        state.runCoins = 0;
-        state.coinsDoubled = false;
-        state.combo = 0;
-        state.furia = 0;
-        state.revived = false;
-        state.shieldTimer = 0;
-        state.beatenRecordThisRun = false;
-        state.ballY = 120;
-        state.particles = [];
+        score = 0; runCoins = 0; furia = 0; shield = 0; revived = false; doubled = false; ballY = 120;
         resetRings();
       } else {
-        // Solleva la sfera sopra l'anello successivo e attiva uno scudo breve di 1.2s
-        const nextRing = state.rings.find(r => !r.cleared);
-        state.ballY = nextRing ? nextRing.y - RING_GAP : Math.max(80, state.ballY - 120);
-        state.furia = 100;
-        state.shieldTimer = 1.2;
-        state.revived = true;
+        const next = rings.find(r => !r.done);
+        ballY = next ? next.y - 76 : ballY - 120;
+        shield = 1.2; furia = 100; revived = true;
       }
-      state.holding = false;
-      state.running = true;
-      document.getElementById('startOverlay').classList.add('modal-hidden');
-      document.getElementById('gameOverOverlay').classList.add('modal-hidden');
-      updateHud();
+      running = true; holding = false; hud();
     }
-
-    function gameOver() {
-      state.running = false;
-      state.holding = false;
-      state.coins += state.runCoins;
-      saveState();
-      updateHud();
-      document.getElementById('goScore').textContent = state.score;
-      document.getElementById('goRecord').textContent = state.record;
-      document.getElementById('goCoins').textContent = state.runCoins;
-      document.getElementById('btnReviveAd').disabled = state.revived;
-      document.getElementById('btnDoubleAd').disabled = state.coinsDoubled || state.runCoins <= 0;
-      document.getElementById('gameOverOverlay').classList.remove('modal-hidden');
+    function adThen(cb) {
+      let n = 5;
+      panel.style.display = 'block';
+      panel.innerHTML = `<h3>Spot simulato (${n}s)</h3><p style="opacity:.8">Anteprima dimostrativa.</p><button id="skipAd">Chiudi</button>`;
+      document.getElementById('skipAd').onclick = () => panel.style.display = 'none';
+      const iv = setInterval(() => {
+        n--;
+        const h = panel.querySelector('h3');
+        if (h) h.textContent = `Spot simulato (${n}s)`;
+        if (n <= 0) { clearInterval(iv); panel.style.display = 'none'; cb(); }
+      }, 1000);
     }
-
-    function updateHud() {
-      document.getElementById('hudRecord').textContent = state.record;
-      document.getElementById('startRecord').textContent = state.record;
-      document.getElementById('goRecord').textContent = state.record;
-      document.getElementById('hudScore').textContent = state.score;
-      document.getElementById('hudCoins').textContent = state.coins;
-      document.getElementById('shopCoins').textContent = state.coins;
-      const deltaEl = document.getElementById('hudDelta');
-      if (state.record > 0 && state.score < state.record) {
-        deltaEl.textContent = `(-${state.record - state.score})`;
-      } else if (state.score > 0 && state.score >= state.record) {
-        deltaEl.textContent = '(IN VETTA)';
-      } else {
-        deltaEl.textContent = '';
-      }
-    }
-
-    function renderSkins() {
-      const grid = document.getElementById('skinsGrid');
-      grid.innerHTML = '';
-      SKINS.forEach(s => {
-        const owned = state.unlocked.includes(s.id);
-        const active = state.skin === s.id;
-        const swatchBg = s.color === 'rainbow'
-          ? 'conic-gradient(red, yellow, lime, cyan, magenta, red)'
-          : s.color;
-        const div = document.createElement('div');
-        div.className = 'skin-item';
-        div.innerHTML = `
-          <div class="swatch" style="background:${swatchBg}; color:${s.color === 'rainbow' ? '#fff' : s.color};"></div>
-          <div style="font-weight:700; font-size:13px;">${s.name}</div>
-          <div class="row"></div>
-        `;
-        const row = div.querySelector('.row');
-        if (active) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = 'In uso';
-          b.disabled = true;
-          row.appendChild(b);
-        } else if (owned) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'primary';
-          b.textContent = 'Usa';
+    function openSkins() {
+      panel.style.display = 'block';
+      panel.innerHTML = `<div class="row" style="justify-content:space-between;"><strong>Skin (13) — 🪙 ${coins}</strong><button id="xPanel">X</button></div><div class="grid"></div>`;
+      document.getElementById('xPanel').onclick = () => panel.style.display = 'none';
+      const g = panel.querySelector('.grid');
+      SKINS.forEach(([id, name, price, col]) => {
+        const owned = unlocked.includes(id), active = skin === id;
+        const d = document.createElement('div'); d.className = 'card';
+        const bg = col === 'rainbow' ? 'conic-gradient(red,yellow,lime,cyan,magenta,red)' : col;
+        d.innerHTML = `<div class="dot" style="background:${bg}"></div><div style="font-size:13px;font-weight:700">${name}</div>`;
+        const b = document.createElement('button');
+        if (active) { b.textContent = 'In uso'; b.disabled = true; }
+        else if (owned) { b.textContent = 'Usa'; b.onclick = () => { skin = id; persist(); openSkins(); }; }
+        else {
+          b.textContent = `🪙 ${price}`;
           b.onclick = () => {
-            state.skin = s.id;
-            saveState();
-            renderSkins();
-            toast('Skin attivata');
+            if (coins < price) return notify('Monete insufficienti');
+            coins -= price; unlocked.push(id); skin = id; persist(); hud(); openSkins();
           };
-          row.appendChild(b);
-        } else {
-          const buy = document.createElement('button');
-          buy.type = 'button';
-          buy.textContent = `🪙 ${s.price}`;
-          buy.onclick = () => {
-            if (state.coins < s.price) return toast('Monete insufficienti');
-            state.coins -= s.price;
-            state.unlocked.push(s.id);
-            state.skin = s.id;
-            saveState();
-            updateHud();
-            renderSkins();
-          };
-          const ad = document.createElement('button');
-          ad.type = 'button';
-          ad.className = 'gold';
-          ad.textContent = '📺 Gratis';
-          ad.onclick = () => runAd(5, () => {
-            state.unlocked.push(s.id);
-            state.skin = s.id;
-            saveState();
-            updateHud();
-            renderSkins();
-            toast(`${s.name} sbloccata!`);
-          });
-          row.append(buy, ad);
+          const a = document.createElement('button');
+          a.className = 'gold'; a.textContent = 'Spot'; a.style.marginTop = '4px';
+          a.onclick = () => adThen(() => { unlocked.push(id); skin = id; persist(); hud(); openSkins(); notify(name + ' sbloccata'); });
+          d.appendChild(b); d.appendChild(document.createElement('br')); d.appendChild(a);
+          g.appendChild(d); return;
         }
-        grid.appendChild(div);
+        d.appendChild(b); g.appendChild(d);
+      });
+    }
+    function openShare() {
+      const txt = `🏆 Record ${record} su STACK RUSH!`;
+      panel.style.display = 'block';
+      panel.innerHTML = `<div class="row" style="justify-content:space-between;"><strong>Condividi</strong><button id="xPanel">X</button></div><p>${txt}</p><div class="row"><button class="play" id="cp">Copia</button><a href="https://wa.me/?text=${encodeURIComponent(txt+' '+location.href)}" target="_blank"><button>WhatsApp</button></a></div>`;
+      document.getElementById('xPanel').onclick = () => panel.style.display = 'none';
+      document.getElementById('cp').onclick = () => { navigator.clipboard?.writeText(txt); notify('Copiato'); };
+    }
+    function gameOver() {
+      running = false; holding = false; coins += runCoins; persist(); hud();
+      panel.style.display = 'block';
+      panel.innerHTML = `<h3>Game Over</h3><p>Punti: <b>${score}</b> | Record: <b style="color:#ffd447">${record}</b> | +${runCoins} 🪙</p><div class="row"><button class="play" id="re">Rigioca</button><button class="gold" id="rev" ${revived?'disabled':''}>Spot Riprendi</button><button class="gold" id="dbl" ${doubled||runCoins<=0?'disabled':''}>Spot x2</button></div>`;
+      document.getElementById('re').onclick = () => startGame(false);
+      document.getElementById('rev').onclick = () => adThen(() => startGame(true));
+      document.getElementById('dbl').onclick = () => adThen(() => {
+        if (doubled || runCoins <= 0) return;
+        coins += runCoins; runCoins *= 2; doubled = true; persist(); hud(); gameOver();
       });
     }
 
-    let adTimer = null;
-    function runAd(seconds, onDone) {
-      clearInterval(adTimer);
-      let left = seconds;
-      document.getElementById('adCountdown').textContent = left;
-      document.getElementById('adOverlay').classList.remove('modal-hidden');
-      adTimer = setInterval(() => {
-        left -= 1;
-        document.getElementById('adCountdown').textContent = left;
-        if (left <= 0) {
-          clearInterval(adTimer);
-          document.getElementById('adOverlay').classList.add('modal-hidden');
-          onDone();
+    document.getElementById('bPlay').onclick = () => startGame(false);
+    document.getElementById('bSkins').onclick = openSkins;
+    document.getElementById('bShare').onclick = openShare;
+    c.addEventListener('pointerdown', () => { if (running) holding = true; });
+    addEventListener('pointerup', () => holding = false);
+    addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); if (running) holding = true; } });
+    addEventListener('keyup', e => { if (e.code === 'Space') holding = false; });
+    addEventListener('resize', resize);
+
+    function skinColor(now) {
+      const s = SKINS.find(x => x[0] === skin) || SKINS[0];
+      return s[3] === 'rainbow' ? `hsl(${(now * 0.15) % 360},95%,60%)` : s[3];
+    }
+    function norm(a) { return ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); }
+    function inArc(ang, start, span) {
+      if (span <= 0) return false;
+      const a = norm(ang), s = norm(start), e = s + span;
+      return e <= Math.PI * 2 ? (a >= s && a <= e) : (a >= s || a <= e - Math.PI * 2);
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      const w = innerWidth, h = innerHeight, cx = w / 2;
+
+      if (running) {
+        if (shield > 0) shield = Math.max(0, shield - dt);
+        ballY += (holding ? 520 : 210) * dt;
+        furia = Math.max(0, furia - dt * (holding ? 14 : 6));
+        const inv = furia >= 75 || shield > 0;
+        for (const r of rings) {
+          r.start = norm(r.start + r.speed * dt);
+          if (!r.done && ballY + 16 >= r.y) {
+            if (r.span > 0 && !inv && inArc(Math.PI / 2, r.start, r.span)) { gameOver(); break; }
+            r.done = true; score++; furia = Math.min(100, furia + 22);
+            if (score % 5 === 0) runCoins += 5;
+            if (score > record) { record = score; notify('🏆 Nuovo record!'); }
+            hud();
+          }
         }
-      }, 1000);
-    }
-
-    function openShare() {
-      const msg = `🏆 Riuscirai a battere il mio record di ${state.record} su STACK RUSH?`;
-      document.getElementById('sharePreview').textContent = msg;
-      const enc = encodeURIComponent(`${msg} ${location.href}`);
-      document.getElementById('linkWhatsApp').href = `https://wa.me/?text=${enc}`;
-      document.getElementById('linkTelegram').href = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(msg)}`;
-      document.getElementById('shareOverlay').classList.remove('modal-hidden');
-    }
-
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-
-    function resize() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resize);
-
-    canvas.addEventListener('pointerdown', e => {
-      if (!state.running) return;
-      canvas.setPointerCapture?.(e.pointerId);
-      state.holding = true;
-    });
-    window.addEventListener('pointerup', () => { state.holding = false; });
-    window.addEventListener('pointercancel', () => { state.holding = false; });
-    window.addEventListener('keydown', e => {
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (state.running) state.holding = true;
+        const lastR = rings[rings.length - 1];
+        if (lastR && lastR.y - ballY < h * 1.4) {
+          const i = Math.round((lastR.y - 250) / 76) + 1;
+          rings.push({ y: 250 + i * 76, start: (i * 1.1) % (Math.PI * 2), span: i % 4 === 0 ? 0 : 1.15, speed: (i % 2 ? -1 : 1) * 1.1, done: false });
+        }
       }
-    });
-    window.addEventListener('keyup', e => {
-      if (e.code === 'Space') state.holding = false;
-    });
 
-    document.getElementById('btnPlay').onclick = () => startRun(false);
-    document.getElementById('btnRestart').oncl
+      ctx.clearRect(0, 0, w, h);
+      const cam = ballY - h * 0.3;
+      if (record > 0) {
+        const ry = 250 + record * 76 - cam;
+        if (ry > 40 && ry < h) {
+          ctx.strokeStyle = 'rgba(255,212,71,.6)'; ctx.setLineDash([8,6]);
+          ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(w, ry); ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+      for (const r of rings) {
+        if (r.done) continue;
+        const sy = r.y - cam;
+        if (sy < -90 || sy > h + 90) continue;
+        ctx.lineWidth = 12; ctx.strokeStyle = '#3b4a7a';
+        ctx.beginPath(); ctx.arc(cx, sy, 68, 0, Math.PI * 2); ctx.stroke();
+        if (r.span > 0) {
+          ctx.strokeStyle = '#ff3b5c';
+          ctx.beginPath(); ctx.arc(cx, sy, 68, r.start, r.start + r.span); ctx.stroke();
+        }
+      }
+      const col = skinColor(now);
+      ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = furia >= 75 ? 26 : 12;
+      ctx.beginPath(); ctx.arc(cx, ballY - cam, 16, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      requestAnimationFrame(loop);
+    }
+
+    resize(); resetRings(); hud(); requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
